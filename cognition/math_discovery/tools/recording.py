@@ -30,6 +30,11 @@ class ToolRecorder:
         metadata: dict[str, Any] | None = None,
     ) -> ToolResult:
         retained_metadata = dict(metadata or {})
+        if status in {VerificationStatus.PROVEN, VerificationStatus.DISPROVEN} and (
+                type(exit_code) is not int or exit_code != 0):
+            retained_metadata["reported_result_status"] = status.value
+            retained_metadata["status_conflict"] = "decisive status without successful execution"
+            status = VerificationStatus.ERROR
         retained_metadata["summary"] = summary
         retained_metadata["counterexample"] = counterexample
         # A tool may prove its exact input without proving the campaign's broader
@@ -42,7 +47,7 @@ class ToolRecorder:
             VerificationStatus.PROVEN,
             VerificationStatus.DISPROVEN,
         }
-        retained_metadata.setdefault("truth_verified", False)
+        retained_metadata["truth_verified"] = False
         event = self.provenance.record_tool_call(
             job_id=job_id,
             agent_id=agent_id,

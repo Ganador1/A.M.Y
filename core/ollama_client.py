@@ -8,6 +8,7 @@ fails, the other takes over seamlessly.
 Implements the /api/chat endpoint (OpenAI-compatible messages format).
 """
 import asyncio
+import json
 import os
 import time
 from itertools import cycle
@@ -197,9 +198,13 @@ class OllamaCloudClient:
         if think is not None:
             payload["think"] = think
 
-        # Try with failover
+        # Try with failover. ``max_attempts`` (config) lets a single key retry
+        # transient failures (stalled streams, timeouts, 429/5xx) with backoff
+        # instead of losing the whole cognitive cycle on one hung request.
         last_error = None
-        for attempt in range(len(self._keys)):
+        attempts = max(len(self._keys), int(self.config.get("max_attempts") or len(self._keys)))
+        backoff = float(self.config.get("retry_backoff_seconds") or 3)
+        for attempt in range(attempts):
             key_idx, api_key = self._pick_key()
             try:
                 result = await self._do_request(
@@ -219,11 +224,18 @@ class OllamaCloudClient:
                     key_index=key_idx,
                     error=err_msg,
                     attempt=attempt + 1,
+                    of=attempts,
                     retry_after=getattr(e, "retry_after", None),
                 )
-                # Pequeña pausa antes de intentar la siguiente key
-                if attempt < len(self._keys) - 1:
-                    await asyncio.sleep(3)
+                status = getattr(getattr(e, "response", None), "status_code", None)
+                if status is not None and 400 <= status < 500 and status not in (408, 429):
+                    break  # a malformed request will not succeed on retry
+                if getattr(self, "_closing", False):
+                    break  # shutting down: do not keep the process alive with retries
+                if attempt < attempts - 1:
+                    retry_after = getattr(e, "retry_after", None)
+                    delay = retry_after if retry_after else min(60.0, backoff * (2 ** attempt))
+                    await asyncio.sleep(delay)
 
         raise RuntimeError(f"All Ollama Cloud keys failed. Last error: {type(last_error).__name__}: {last_error}")
 
@@ -282,6 +294,108 @@ class OllamaCloudClient:
                     await asyncio.sleep(1)
         raise RuntimeError(f"All keys failed for embed. Last error: {last_error}")
 
+    async def _do_streamed_chat(self, payload: dict, api_key: str) -> dict:
+        """POST /chat with stream=true and return the assembled non-streamed shape.
+
+        Streaming lets the client tell a slow-but-alive generation (chunks keep
+        arriving) from a request the server has silently parked: no first chunk
+        within ``first_byte_timeout`` or a gap longer than ``idle_timeout`` raises
+        TimeoutError at once, and chat() retries it, instead of waiting for the
+        whole ``total_timeout``.
+        """
+        first_byte_timeout = float(self.config.get("first_byte_timeout") or 300)
+        idle_timeout = float(self.config.get("idle_timeout") or 180)
+        total_timeout = self._total_timeout()
+        sent = dict(payload)
+        sent["stream"] = True
+        body = json.dumps(sent).encode("utf-8")
+        with evidence_span("llm.transport", {
+            "endpoint": "/chat", "base_url": self.base_url, "payload": payload, "transport": "stream",
+        }) as span:
+            http = await self._get_http()
+            url = f"{self.base_url}/chat"
+            request_gate = getattr(self, "_request_gate", None) or get_global_request_gate()
+            raw = bytearray()
+            content_parts: list[str] = []
+            thinking_parts: list[str] = []
+            tool_calls: list = []
+            final: dict | None = None
+            receipt: dict = {"request_body": record_bytes("llm-request-body", body, "application/json")}
+            async with request_gate.slot():
+                started = time.monotonic()
+                request = http.build_request(
+                    "POST", url, content=body,
+                    headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                    timeout=httpx.Timeout(connect=15.0, read=None, write=60.0, pool=60.0),
+                )
+                # The response headers can also be withheld by a parked request:
+                # bound the wait for them with the same first-byte budget.
+                try:
+                    response = await asyncio.wait_for(http.send(request, stream=True),
+                                                      timeout=min(first_byte_timeout, total_timeout))
+                except (asyncio.TimeoutError, TimeoutError):
+                    raise TimeoutError(f"stream stalled: no response headers for {first_byte_timeout:.0f}s") from None
+                try:
+                    receipt["status_code"] = response.status_code
+                    if response.status_code != 200:
+                        err_body = await response.aread()
+                        receipt["response_body"] = record_bytes("llm-response-body", err_body, "application/json")
+                        span.result({"receipt": receipt})
+                        err = httpx.HTTPStatusError(
+                            f"Ollama Cloud returned {response.status_code}: {err_body[:500].decode('utf-8', 'ignore')}",
+                            request=response.request, response=response,
+                        )
+                        if response.status_code in (429, 503):
+                            err.retry_after = self._parse_retry_after(response.headers.get("Retry-After"))
+                        raise err
+                    lines = response.aiter_lines().__aiter__()
+                    got_first = False
+                    while True:
+                        remaining = total_timeout - (time.monotonic() - started)
+                        if remaining <= 0:
+                            raise TimeoutError(f"stream exceeded total_timeout {total_timeout:.0f}s")
+                        wait = min(remaining, idle_timeout if got_first else first_byte_timeout)
+                        try:
+                            line = await asyncio.wait_for(lines.__anext__(), timeout=wait)
+                        except StopAsyncIteration:
+                            break
+                        except (asyncio.TimeoutError, TimeoutError):
+                            raise TimeoutError(
+                                f"stream stalled: no data for {wait:.0f}s "
+                                f"({'after' if got_first else 'before'} the first chunk)") from None
+                        got_first = True
+                        raw.extend(line.encode("utf-8") + b"\n")
+                        if not line.strip():
+                            continue
+                        chunk = json.loads(line)
+                        if chunk.get("error"):
+                            raise RuntimeError(f"Ollama stream error: {chunk['error']}")
+                        msg = chunk.get("message") or {}
+                        if msg.get("content"):
+                            content_parts.append(msg["content"])
+                        if msg.get("thinking"):
+                            thinking_parts.append(msg["thinking"])
+                        if msg.get("tool_calls"):
+                            tool_calls.extend(msg["tool_calls"])
+                        if chunk.get("done"):
+                            final = chunk
+                            break
+                finally:
+                    await response.aclose()
+            receipt["response_body"] = record_bytes("llm-response-body", bytes(raw), "application/x-ndjson")
+            if final is None:
+                span.result({"receipt": receipt})
+                raise TimeoutError("stream ended before the final 'done' chunk")
+            message = {"role": "assistant", "content": "".join(content_parts)}
+            if thinking_parts:
+                message["thinking"] = "".join(thinking_parts)
+            if tool_calls:
+                message["tool_calls"] = tool_calls
+            result = {k: v for k, v in final.items() if k != "message"}
+            result["message"] = message
+            span.result({"receipt": receipt, "response": result})
+            return result
+
     async def _do_request(self, endpoint: str, payload: dict, api_key: str) -> dict:
         """Execute a single HTTP request to Ollama Cloud.
 
@@ -289,6 +403,8 @@ class OllamaCloudClient:
         never hang a cognitive cycle (httpx's read timeout only fires between
         bytes and is defeated by continuous 'thinking' token streams).
         """
+        if endpoint == "/chat" and self.config.get("stream_transport") and not payload.get("stream"):
+            return await self._do_streamed_chat(payload, api_key)
         with evidence_span("llm.transport", {
             "endpoint": endpoint, "base_url": self.base_url, "payload": payload,
         }) as span:
@@ -359,6 +475,7 @@ class OllamaCloudClient:
 
     async def close(self):
         """Close the HTTP client."""
+        self._closing = True
         if self._http and not self._http.is_closed:
             await self._http.aclose()
 

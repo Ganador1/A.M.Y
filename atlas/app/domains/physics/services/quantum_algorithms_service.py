@@ -334,7 +334,7 @@ class QuantumAlgorithmsService(BaseService):  # ✅ FIXED: Now inherits from Bas
                 }
             }
             
-        except QuantumError as e:
+        except (QuantumError, NotImplementedError) as e:
             self.logger.error(f"PennyLane QAOA failed: {e}")
             return {'error': str(e), 'backend': 'pennylane', 'success': False}
     
@@ -448,9 +448,9 @@ class QuantumAlgorithmsService(BaseService):  # ✅ FIXED: Now inherits from Bas
             return {
                 'backend': 'qiskit',
                 'ground_state_energy': float(result.optimal_value),
-                'optimal_parameters': result.optimal_parameters.tolist() if result.optimal_parameters is not None else [],
+                'optimal_parameters': result.optimal_point.tolist() if result.optimal_point is not None else [],
                 'optimizer_evals': result.optimizer_evals,
-                'eigenstate': result.eigenstate,
+                'eigenstate': None,  # VQE returns a variational point, not an eigenstate vector
                 'success': True,
                 'ansatz_info': {
                     'type': ansatz_type,
@@ -596,68 +596,30 @@ class QuantumAlgorithmsService(BaseService):  # ✅ FIXED: Now inherits from Bas
             return {'error': str(e)}
     
     def _dict_to_pauli_op(self, hamiltonian_dict: Dict, num_qubits: int) -> SparsePauliOp:
-        """Convert dictionary representation to Qiskit SparsePauliOp"""
-        try:
-            pauli_strings = []
-            coefficients = []
-            
-            for pauli_string, coeff in hamiltonian_dict.items():
-                # Ensure pauli string has correct length
-                if len(pauli_string) != num_qubits:
-                    pauli_string = pauli_string.ljust(num_qubits, 'I')
-                
-                pauli_strings.append(pauli_string)
-                coefficients.append(coeff)
-            
-            return SparsePauliOp(pauli_strings, coefficients)
-            
-        except QuantumError as e:
-            self.logger.error(f"Pauli operator conversion failed: {e}")
-            # Return identity operator as fallback
-            return SparsePauliOp(['I' * num_qubits], [1.0])
+        """Validate and convert the supplied model, never substitute an identity."""
+        from app.domains.physics.quantum.input_contracts import canonical_pauli_terms
+        terms = canonical_pauli_terms(hamiltonian_dict, num_qubits)
+        return SparsePauliOp.from_list(list(terms.items()))
     
     def _dict_to_pennylane_hamiltonian(self, hamiltonian_dict: Dict, num_qubits: int):
-        """Convert dictionary representation to PennyLane Hamiltonian"""
-        try:
-            coeffs = []
-            obs = []
-            
-            for pauli_string, coeff in hamiltonian_dict.items():
-                coeffs.append(coeff)
-                
-                # Build PennyLane observable
-                pauli_ops = []
-                for i, pauli in enumerate(pauli_string):
-                    if pauli == 'X':
-                        pauli_ops.append(qml.PauliX(i))
-                    elif pauli == 'Y':
-                        pauli_ops.append(qml.PauliY(i))
-                    elif pauli == 'Z':
-                        pauli_ops.append(qml.PauliZ(i))
-                    # 'I' is identity, no operation needed
-                
-                if pauli_ops:
-                    if len(pauli_ops) == 1:
-                        obs.append(pauli_ops[0])
-                    else:
-                        obs.append(qml.operation.Tensor(*pauli_ops))
-                else:
-                    obs.append(qml.Identity(0))  # All identity case
-            
-            return qml.Hamiltonian(coeffs, obs)
-            
-        except QuantumError as e:
-            self.logger.error(f"PennyLane Hamiltonian conversion failed: {e}")
-            # Return simple Hamiltonian as fallback
-            return qml.Hamiltonian([1.0], [qml.PauliZ(0)])
+        """Validate the legacy left-to-right wire convention without a fake fallback."""
+        from app.domains.physics.quantum.input_contracts import canonical_pauli_terms
+        terms = canonical_pauli_terms(hamiltonian_dict, num_qubits)
+        coeffs, obs = [], []
+        for word, coefficient in terms.items():
+            coeffs.append(coefficient)
+            operators = []
+            for i, pauli in enumerate(word):
+                if pauli == 'X': operators.append(qml.PauliX(i))
+                elif pauli == 'Y': operators.append(qml.PauliY(i))
+                elif pauli == 'Z': operators.append(qml.PauliZ(i))
+            obs.append(operators[0] if len(operators) == 1 else
+                       qml.operation.Tensor(*operators) if operators else qml.Identity(0))
+        return qml.Hamiltonian(coeffs, obs)
     
     def _apply_problem_unitary(self, hamiltonian, gamma: float, num_qubits: int):
-        """Apply problem unitary for QAOA"""
-        # Simplified implementation - would need proper Hamiltonian decomposition
-        for i in range(num_qubits - 1):
-            qml.CNOT(wires=[i, i + 1])
-            qml.RZ(2 * gamma, wires=i + 1)
-            qml.CNOT(wires=[i, i + 1])
+        """A fixed ZZ chain is not the evolution of an arbitrary supplied Hamiltonian."""
+        raise NotImplementedError('General QAOA problem-unitary decomposition is not implemented')
     
     def _apply_hardware_efficient_ansatz(self, params, num_qubits: int):
         """Apply hardware-efficient ansatz for VQE"""
@@ -728,103 +690,35 @@ class QuantumAlgorithmsService(BaseService):  # ✅ FIXED: Now inherits from Bas
         }
     
     def _benchmark_classical_algorithm(self, algorithm: Callable, problem_size: int) -> Dict[str, Any]:
-        """Benchmark classical algorithm"""
+        """Retain a measured duration; one sample cannot establish complexity."""
+        import time
         try:
-            import time
-            
-            start_time = time.time()
+            start = time.perf_counter()
             result = algorithm(problem_size)
-            end_time = time.time()
-            
-            return {
-                'execution_time': end_time - start_time,
-                'result': result,
-                'complexity_estimate': f"O({problem_size}^3)"  # Placeholder
-            }
-            
-        except QuantumError as e:
-            return {'error': str(e)}
+            elapsed = time.perf_counter() - start
+            return {'execution_time': elapsed, 'result': result,
+                    'complexity_estimate': None, 'sample_count': 1}
+        except QuantumError as exc:
+            return {'error': str(exc)}
     
     def _assess_quantum_advantage(self, quantum_complexity: Dict, classical_complexity: Dict) -> Dict[str, Any]:
-        """Assess potential quantum advantage"""
-        assessment = {
-            'advantage_likely': False,
-            'factors': [],
-            'recommendations': []
-        }
-        
-        # Simple heuristic assessment
-        if 'error' not in quantum_complexity:
-            assessment['factors'].append("Quantum algorithm implemented successfully")
-            
-            if classical_complexity and 'execution_time' in classical_complexity:
-                assessment['factors'].append("Classical benchmark available for comparison")
-                assessment['advantage_likely'] = True
-            else:
-                assessment['factors'].append("No classical benchmark for direct comparison")
-            
-            assessment['recommendations'].append("Consider larger problem sizes for quantum advantage")
-            assessment['recommendations'].append("Implement noise mitigation techniques")
-        
-        return assessment
+        """The current inputs do not measure comparable quantum performance."""
+        return {'advantage_likely': False, 'advantage_verified': False,
+                'status': 'insufficient_evidence',
+                'factors': ['Complexity estimates and a single classical timing do not establish quantum advantage'],
+                'recommendations': ['Measure matched workloads, solution quality, resources and uncertainty before comparison']}
     
     def _fallback_qaoa(self, hamiltonian, num_qubits: int, num_layers: int) -> Dict[str, Any]:
-        """Fallback QAOA implementation using classical simulation"""
-        try:
-            # Simple classical approximation
-            optimal_value = -np.random.random()  # Placeholder
-            optimal_params = np.random.uniform(0, 2*np.pi, 2*num_layers)
-            
-            return {
-                'timestamp': datetime.now().isoformat(),
-                'algorithm': 'QAOA',
-                'backend': 'classical_fallback',
-                'optimal_value': float(optimal_value),
-                'optimal_parameters': optimal_params.tolist(),
-                'success': True,
-                'limitations': ['Quantum libraries unavailable', 'Using classical approximation'],
-                'quantum_resources': {
-                    'num_qubits': num_qubits,
-                    'num_parameters': 2 * num_layers,
-                    'estimated_advantage': 'unknown'
-                }
-            }
-            
-        except QuantumError as e:
-            return {
-                'error': str(e),
-                'algorithm': 'QAOA',
-                'success': False
-            }
+        """Report unavailability; no Hamiltonian-dependent solver ran."""
+        return {'algorithm': 'QAOA', 'backend': None, 'success': False,
+                'status': 'unsupported',
+                'error': 'No usable quantum backend; a classical fallback solver is not implemented'}
     
     def _fallback_vqe(self, hamiltonian, num_qubits: int) -> Dict[str, Any]:
-        """Fallback VQE implementation using classical simulation"""
-        try:
-            # Simple classical approximation
-            ground_state_energy = -np.random.random() * 10  # Placeholder
-            optimal_params = np.random.uniform(0, 2*np.pi, num_qubits * 2)
-            
-            return {
-                'timestamp': datetime.now().isoformat(),
-                'algorithm': 'VQE',
-                'backend': 'classical_fallback',
-                'ground_state_energy': float(ground_state_energy),
-                'optimal_parameters': optimal_params.tolist(),
-                'success': True,
-                'limitations': ['Quantum libraries unavailable', 'Using classical approximation'],
-                'quantum_resources': {
-                    'num_qubits': num_qubits,
-                    'num_parameters': num_qubits * 2,
-                    'estimated_advantage': 'unknown'
-                }
-            }
-            
-        except QuantumError as e:
-            return {
-                'error': str(e),
-                'algorithm': 'VQE',
-                'success': False
-            }
+        """Report unavailability without inventing a ground-state energy."""
+        return {'algorithm': 'VQE', 'backend': None, 'success': False,
+                'status': 'unsupported',
+                'error': 'No usable quantum backend; a classical fallback solver is not implemented'}
     
     def get_service_info(self) -> Dict[str, Any]:
         """Get service information and capabilities"""

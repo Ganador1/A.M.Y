@@ -17,7 +17,9 @@ Each "beat" is one cycle of cognition:
 import asyncio
 import hashlib
 import json
+import os
 import time
+from pathlib import Path
 from collections import deque
 from dataclasses import asdict, dataclass, field, is_dataclass
 from enum import Enum
@@ -75,11 +77,22 @@ def _action_repetition_key(thought: dict) -> str:
                                     allow_nan=True, default=repr).encode("utf-8")).hexdigest()
 
 
+_UNVERIFIED_LEGACY_CERT_TOOLS = frozenset({
+    "bsd_elliptic_certificate",
+    "p_vs_np_complexity_certificate",
+    "riemann_zeta_certificate",
+    "hodge_variety_certificate",
+    "yang_mills_lattice_certificate",
+})
+
+
 def _validate_run_controls(config: dict) -> None:
     if not isinstance(config.get("operating_contract", ""), str):
         raise ValueError("operating_contract must be a string")
     if type(config.get("require_session_synthesis_validation", False)) is not bool:
         raise ValueError("require_session_synthesis_validation must be a boolean")
+    if type(config.get("inject_scientific_tool_schemas", False)) is not bool:
+        raise ValueError("inject_scientific_tool_schemas must be a boolean")
     profile = config.get("experiment_receipt_projection", "legacy")
     if profile not in ("legacy", "ssh_outward_decimal_v1"):
         raise ValueError("unknown experiment_receipt_projection profile")
@@ -90,6 +103,10 @@ def _validate_run_controls(config: dict) -> None:
     for name in ('max_consecutive_decision_failures', 'max_total_decision_failures', 'memory_checkpoint_interval'):
         if name in config and (type(config[name]) is not int or config[name] < 1):
             raise ValueError(f'{name} must be a positive integer')
+    if "max_literature_searches" in config:
+        limit = config["max_literature_searches"]
+        if type(limit) is not int or limit < 0:
+            raise ValueError("max_literature_searches must be a non-negative integer")
     for name in ("allowed_actions", "allowed_scientific_tools"):
         if name in config:
             values = config[name]
@@ -186,6 +203,11 @@ class Heartbeat:
         self._operating_contract = config.get("operating_contract", "")
         self._require_session_synthesis_validation = config.get("require_session_synthesis_validation", False)
         self._session_synthesis_validator = None
+        # Optional operator evidence cleanup; never a model decision or a
+        # scientific completion validator. Assigned by the bounded launcher.
+        self._operator_stop_callback = None
+        self._operator_stop_callback_started = False
+        self._stop_cleanup_lock = asyncio.Lock()
         self.world_model = world_model
         self.goal_stack = goal_stack
         self.curiosity = curiosity
@@ -216,6 +238,8 @@ class Heartbeat:
         self._consecutive_same_action: int = 0
         # Recent search query log (last 20)
         self._recent_queries: list[str] = []
+        # This is an enforced operator budget, not prose in the mission prompt.
+        self._literature_search_count: int = 0
         # Mission completion detection
         self._mission_complete_streak: int = 0
         self._mission_cycle_count: int = 0
@@ -223,6 +247,7 @@ class Heartbeat:
         self._atlas_bridge = None
         # Atlas tools (lazy init)
         self._atlas_tools = None
+        self._scientific_tool_schemas_cache: list[dict] | None = None
         # Hipótesis recientes enviadas a Atlas (para detectar bucle temático)
         self._recent_hypotheses: deque[str] = deque(maxlen=50)
         self._same_hypothesis_count: int = 0
@@ -240,6 +265,14 @@ class Heartbeat:
         self._decision_failure_streak = 0
         self._decision_failure_total = 0
         self.stop_reason = None
+        self._consecutive_tool_failures: dict[str, int] = {}
+        self._cycles_without_verified_gain: int = 0
+        board_path = config.get("frontier_board_path")
+        if board_path:
+            from core.frontier_board import FrontierBoard
+            self._frontier_board = FrontierBoard(board_path, sota_baselines=config.get("sota_baselines"))
+        else:
+            self._frontier_board = None
         # Memory consolidation (the "sleep on it" pass: episodic → semantic
         # patterns + procedural skills). Previously defined but never wired in,
         # so procedural memory stayed permanently empty. Run during reflection,
@@ -279,6 +312,44 @@ class Heartbeat:
             return sandbox
         return {}
 
+    async def _get_scientific_tool_schemas(self) -> list[dict]:
+        """Discover live Atlas scientific tool schemas once per Heartbeat when enabled."""
+        if not self.config.get("inject_scientific_tool_schemas", False):
+            return []
+        allowed_actions = self.config.get("allowed_actions")
+        if isinstance(allowed_actions, list) and "run_scientific_tool" not in allowed_actions:
+            return []
+        if self._scientific_tool_schemas_cache is not None:
+            return self._scientific_tool_schemas_cache
+        try:
+            from core.atlas_tools import WEAK_EVIDENCE_TOOLS, get_atlas_tools
+            if self._atlas_tools is None:
+                self._atlas_tools = get_atlas_tools()
+            raw = await self._atlas_tools.describe_tools()
+            by_name = {
+                str(item["name"]): item
+                for item in (raw or [])
+                if isinstance(item, dict) and item.get("name")
+            }
+            allowlist = self.config.get("allowed_scientific_tools")
+            if isinstance(allowlist, list):
+                schemas = [by_name[name] for name in allowlist if name in by_name]
+            else:
+                schemas = [
+                    item
+                    for name, item in sorted(by_name.items())
+                    if not name.startswith("service_")
+                    and not name.startswith("evidence_corroborate_")
+                    and name not in WEAK_EVIDENCE_TOOLS
+                    and name not in _UNVERIFIED_LEGACY_CERT_TOOLS
+                ]
+            self._scientific_tool_schemas_cache = schemas
+            return schemas
+        except Exception as exc:
+            log.warning("heartbeat.tool_schema_discovery_failed", error=str(exc))
+            self._scientific_tool_schemas_cache = []
+            return []
+
     async def run(self):
         """Run cognitive cycles, optionally bounded by an operator limit."""
         _validate_run_controls(self.config)
@@ -293,6 +364,7 @@ class Heartbeat:
         # string. The continuous-mission path sets it on rollover, but the
         # initial mission was never wired through.
         self._sync_current_goal_from_mission()
+        self._rehydrate_continuation_context()
 
         log.info("heartbeat.started", interval=self._current_interval, goal=self.ctx.current_goal[:120])
 
@@ -318,6 +390,7 @@ class Heartbeat:
             if not self._running:
                 break
             if max_cycles is not None and self.ctx.cycle_number >= max_cycles:
+                self.stop_reason = "operator_max_cycles"
                 record_event("run.limit", {
                     "reason": "operator_max_cycles", "max_cycles": max_cycles,
                     "cycles": self.ctx.cycle_number, "discovery_claim": False,
@@ -331,7 +404,11 @@ class Heartbeat:
                 await asyncio.sleep(sleep_time)
 
     async def stop(self):
-        """Gracefully stop the heartbeat."""
+        """Gracefully stop, serializing duplicate shutdown requests."""
+        async with self._stop_cleanup_lock:
+            await self._stop_resources()
+
+    async def _stop_resources(self):
         log.info("heartbeat.stopping", total_cycles=self.ctx.cycle_number)
         self._running = False
         # AtlasTools owns a subprocess and asyncio streams tied to this
@@ -345,6 +422,23 @@ class Heartbeat:
                 await close_atlas()
             except Exception as exc:
                 log.warning("heartbeat.atlas_tools_close_failed", error=str(exc))
+        # The native AMY lifecycle awaits stop inside its evidence context.
+        # Reap Atlas first so the launcher can seal partial evidence without
+        # racing an active training write. Never call this from inside ACT.
+        callback = self._operator_stop_callback
+        if callback is not None and not self._operator_stop_callback_started:
+            self._operator_stop_callback_started = True
+            try:
+                with evidence_span("operator.session_stop_cleanup", {
+                    "reason": self.stop_reason or "session_stopping",
+                    "cycle": self.ctx.cycle_number,
+                    "scientific_goal_verified_complete": False,
+                }, actor="operator.runtime") as phase:
+                    phase.result(await callback())
+            except Exception as exc:
+                # Cleanup failure must remain evidence, and cannot prevent
+                # other resources from being flushed. Cancellation propagates.
+                log.warning("heartbeat.operator_stop_cleanup_failed", error=str(exc))
         # Flush the debounced knowledge graph here too: the mission-complete
         # path reaches heartbeat.stop() but NOT amy.stop(), so without this the
         # final <save_interval window of facts would be silently dropped.
@@ -367,6 +461,63 @@ class Heartbeat:
         mission = gs.goals.get(mission_id)
         if mission and getattr(mission, "description", ""):
             self.ctx.current_goal = mission.description
+
+    def _rehydrate_continuation_context(self) -> None:
+        """Restore bounded thought and search continuity when resuming persisted memory."""
+        episodes = getattr(self.episodic_memory, "_buffer", None)
+        if not isinstance(episodes, list):
+            episodes = []
+
+        if not self.ctx.thoughts and episodes:
+            restored_thoughts = []
+            for ep in episodes:
+                if not isinstance(ep, dict) or ep.get("event_type") != "cognitive_cycle":
+                    continue
+                meta = ep.get("metadata") if isinstance(ep.get("metadata"), dict) else {}
+                restored_thoughts.append(
+                    {
+                        "action_type": str(meta.get("action_type") or "think_more"),
+                        "content": str(ep.get("content") or ""),
+                        "cycle": int(meta.get("cycle") or 0),
+                        "restored_from_prior_run": True,
+                    }
+                )
+            self.ctx.thoughts = restored_thoughts[-8:]
+
+        if not self._recent_queries and episodes:
+            queries: list[str] = []
+            for ep in episodes:
+                if not isinstance(ep, dict) or ep.get("event_type") not in ("literature_search", "research"):
+                    continue
+                meta = ep.get("metadata") if isinstance(ep.get("metadata"), dict) else {}
+                q = str(meta.get("query") or "").strip()[:100]
+                if q and q not in queries:
+                    queries.append(q)
+            self._recent_queries = queries[-15:]
+
+        gs = getattr(self, "goal_stack", None)
+        active_subgoals = 0
+        if gs is not None and isinstance(getattr(gs, "goals", None), dict):
+            active_subgoals = len(
+                [
+                    g
+                    for g in gs.goals.values()
+                    if getattr(g, "depth", 0) > 0 and getattr(getattr(g, "status", None), "value", "") == "active"
+                ]
+            )
+
+        receipts_count = len(getattr(self, "_experiment_receipts", {}) or {})
+        if episodes or receipts_count or active_subgoals:
+            record_event(
+                "heartbeat.continuation_rehydrated",
+                {
+                    "prior_episodes": len(episodes),
+                    "restored_thoughts": len(self.ctx.thoughts),
+                    "restored_queries": len(self._recent_queries),
+                    "inherited_receipts": receipts_count,
+                    "active_subgoals": active_subgoals,
+                },
+            )
 
     async def _beat(self):
         """
@@ -420,6 +571,11 @@ class Heartbeat:
                 return
 
             # ──────────── 4. ACT ────────────
+            if not self._running:
+                # A stop arrived while this cycle was thinking: do not start new work
+                # (run-03: a cell launched a fresh 900 s experiment after shutdown).
+                record_event("heartbeat.act_skipped_after_stop", {"action_type": thought.get("action_type")})
+                return
             self.ctx.state = CognitiveState.ACTING
             with evidence_span("heartbeat.act", {"thought": thought}) as phase:
                 action_result = await self._act(thought)
@@ -434,6 +590,38 @@ class Heartbeat:
                     'success': action_succeeded(action_result),
                     'experiment_id': action_result['result'].get('experiment_id'),
                     'error': action_result['result'].get('stderr', '')[:1200]})
+                fv = action_result['result'].get('frontier_verification')
+                if isinstance(fv, list) and fv:
+                    compact = []
+                    for v in fv[:5]:
+                        if not isinstance(v, dict):
+                            continue
+                        item = {k: v[k] for k in ("candidate_type", "valid", "accepted", "target", "value",
+                                                   "sota_status", "witness_path", "priority_check_required") if k in v}
+                        if not v.get("valid"):
+                            item["errors"] = list((v.get("verification") or {}).get("errors") or [])[:3]
+                        compact.append(item)
+                    self._last_action_outcome['frontier_verification'] = compact
+            top_fv = action_result.get('frontier_verification') if isinstance(action_result, dict) else None
+            if isinstance(top_fv, list) and top_fv:
+                items = []
+                for v in top_fv[:5]:
+                    if isinstance(v, dict):
+                        item = {k: v[k] for k in ("candidate_type", "valid", "accepted", "target", "value",
+                                                   "sota_status", "witness_path") if k in v}
+                        if not v.get("valid"):
+                            item["errors"] = list((v.get("verification") or {}).get("errors") or [])[:3]
+                        items.append(item)
+                self._last_action_outcome['frontier_verification'] = items
+            try:
+                harvested = self._harvest_workspace_frontier()
+            except Exception as exc:  # a junk workspace file must never cost the cycle
+                log.warning("heartbeat.harvest_failed", error=str(exc))
+                harvested = []
+            if harvested:
+                self._last_action_outcome.setdefault('frontier_verification', [])
+                self._last_action_outcome['frontier_verification'] = (
+                    list(self._last_action_outcome['frontier_verification']) + harvested)[:8]
             if isinstance(action_result.get("synthesis_validation"), dict):
                 self._last_action_outcome["synthesis_validation"] = {
                     key: action_result["synthesis_validation"][key]
@@ -501,7 +689,24 @@ class Heartbeat:
 
             cycles_saturated = self._mission_cycle_count >= max_mission_cycles
 
-            if _is_mission_complete_thought or subgoals_exhausted or cycles_saturated:
+            legacy_transition_requested = (
+                _is_mission_complete_thought or subgoals_exhausted or cycles_saturated
+            )
+            if self._require_session_synthesis_validation and legacy_transition_requested:
+                # Mission heuristics are not scientific completion evidence. In
+                # externally validated sessions only an accepted finish_session
+                # may close the session normally. Operator limits, cancellation,
+                # and failure circuits still stop it without a success claim.
+                record_event("heartbeat.mission_transition_deferred", {
+                    "mission_cycles": self._mission_cycle_count,
+                    "cycles_saturated": cycles_saturated,
+                    "subgoals_exhausted": subgoals_exhausted,
+                    "completion_phrase": _is_mission_complete_thought,
+                    "reason": "session_synthesis_validation_required",
+                    "scientific_goal_verified_complete": False,
+                })
+                self._mission_complete_streak = 0
+            elif legacy_transition_requested:
                 if cycles_saturated or subgoals_exhausted:
                     log.info(
                         "heartbeat.domain_advancement_triggered",
@@ -714,12 +919,31 @@ class Heartbeat:
             catalog = execution_catalog(index)
             record_event("memory.execution_catalog", catalog)
 
+        pivot_cycles = int(self.config.get("stagnation_pivot_cycles", 6))
+        stagnation_warning = None
+        failing_tools = {k: v for k, v in getattr(self, "_consecutive_tool_failures", {}).items() if v >= 3}
+        if failing_tools:
+            stagnation_warning = {
+                "reason": f"Repeated tool failures detected: {failing_tools}",
+                "instruction": "Pause calling the failing tool repeatedly; validate formulation in fast Python first or switch strategy.",
+            }
+        elif getattr(self, "_cycles_without_verified_gain", 0) >= pivot_cycles:
+            stagnation_warning = {
+                "reason": f"{self._cycles_without_verified_gain} cycles elapsed without verified frontier gain or new certificate",
+                "instruction": "Change representation, neighborhood, symmetry subgroup, or search formulation immediately; do NOT rerun identical local loops.",
+            }
+
+        tool_schemas = await self._get_scientific_tool_schemas()
         thought = await self.reasoning.reason(
             focus=focus,
             context={
                 "current_goal": self.ctx.current_goal,
                 "operating_contract": self._operating_contract,
                 "allowed_actions": self.config.get("allowed_actions"),
+                "allowed_scientific_tools": self.config.get("allowed_scientific_tools"),
+                **({"scientific_tool_schemas": tool_schemas} if tool_schemas else {}),
+                "frontier_board": self._frontier_board.summary_for_prompt() if getattr(self, "_frontier_board", None) else None,
+                "stagnation_warning": stagnation_warning,
                 "cycle": self.ctx.cycle_number,
                 "recent_thoughts": self.ctx.thoughts[-5:],
                 "recent_queries": self._recent_queries[-15:],
@@ -905,6 +1129,16 @@ class Heartbeat:
 
     async def _act_search_literature(self, thought: dict) -> dict:
         """Búsqueda de literatura científica real usando Atlas (arXiv, PubMed, Semantic Scholar)."""
+        limit = self.config.get("max_literature_searches")
+        if limit is not None and self._literature_search_count >= limit:
+            result = {"type": "search_literature", "success": False,
+                      "error": "operator_literature_search_limit_reached",
+                      "searches_completed": self._literature_search_count,
+                      "max_literature_searches": limit,
+                      "scientific_truth_verified": False}
+            record_event("operator.literature_search_blocked", result)
+            return result
+        self._literature_search_count += 1
         from core.atlas_tools import get_atlas_tools
         if self._atlas_tools is None:
             self._atlas_tools = get_atlas_tools()
@@ -917,6 +1151,22 @@ class Heartbeat:
 
         log.info("heartbeat.atlas_literature_search", query=query[:80], domain=domain)
         result = await self._atlas_tools.search_literature(query, domain=domain)
+
+        receipt_id = None
+        receipt_path = os.getenv("AMY_ML_LITERATURE_RECEIPTS")
+        if receipt_path:
+            receipt = {"schema": "amy.literature_receipt.v1", "sequence": self._literature_search_count,
+                       "query": query, "domain": domain, "result": result}
+            receipt_id = "literature-" + hashlib.sha256(canonical(receipt)).hexdigest()[:16]
+            receipt["id"] = receipt_id
+            path = Path(receipt_path)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with path.open("a", encoding="utf-8") as handle:
+                handle.write(json.dumps(receipt, sort_keys=True, separators=(",", ":"), default=str) + "\n")
+                handle.flush()
+                os.fsync(handle.fileno())
+            record_event("operator.literature_receipt", {"id": receipt_id, "path": str(path),
+                                                         "sequence": self._literature_search_count})
 
         papers = result.get("papers", result.get("sources", {}).get("papers", []))
         support = result.get("support_score", 0)
@@ -935,10 +1185,20 @@ class Heartbeat:
         await self.episodic_memory.record(
             event_type="literature_search",
             content=f"Literature: {query[:80]} | support={support:.2f} | papers={len(papers)}",
-            metadata={"query": query, "domain": domain, "support_score": support, "papers_found": len(papers)},
+            metadata={"query": query, "domain": domain, "support_score": support, "papers_found": len(papers),
+                      "literature_result": result, "scientific_truth_verified": False},
         )
         log.info("heartbeat.atlas_literature_done", papers=len(papers), support=round(support, 2))
-        return {"type": "search_literature", "query": query, "papers": papers, "support_score": support}
+        # Keep provider coverage and failures alongside hits: an empty or
+        # partial search must remain distinguishable from negative evidence.
+        # Retrieval relevance/support is not verification of scientific truth.
+        # Put the binding fields first: bounded observation projections keep
+        # the beginning of this object when paper metadata is very large.
+        return {"type": "search_literature", "literature_receipt_id": receipt_id,
+                "query": query, **result,
+                "searches_completed": self._literature_search_count,
+                "max_literature_searches": limit,
+                "papers": papers, "support_score": support, "scientific_truth_verified": False}
 
     async def _act_experiment(self, thought: dict) -> dict:
         """Write and execute code to test a hypothesis."""
@@ -968,7 +1228,269 @@ class Heartbeat:
 
         receipt = sandbox_receipt(result, code, action_type='experiment')
         self._receipt_store.add(receipt)
+        if getattr(self, "_frontier_board", None) is not None and (
+                result.get("success") is True or result.get("result_files")):
+            self._publish_frontier_from_experiment(result, receipt["experiment_id"])
         return {"type": "experiment", "hypothesis": hypothesis, "result": result}
+
+    def _publish_frontier_from_experiment(self, result: dict, experiment_id: str) -> None:
+        """Independently verify candidate witnesses / gadgets before updating the shared FrontierBoard."""
+        board = getattr(self, "_frontier_board", None)
+        if board is None:
+            return
+        cell_id = str(self.config.get("cell_id", "agent"))
+        stdout = str(result.get("stdout") or "")
+        result_files = result.get("result_files") or {}
+
+        dead_end_payloads: list[dict] = []
+        if isinstance(result_files.get("frontier_dead_end.json"), str):
+            try:
+                obj = json.loads(result_files["frontier_dead_end.json"])
+                if isinstance(obj, list):
+                    dead_end_payloads.extend(x for x in obj if isinstance(x, dict))
+                elif isinstance(obj, dict):
+                    dead_end_payloads.append(obj)
+            except Exception:
+                pass
+        for line in stdout.splitlines():
+            if line.startswith("FRONTIER_DEAD_END_JSON:"):
+                try:
+                    obj = json.loads(line.split(":", 1)[1].strip())
+                    if isinstance(obj, dict):
+                        dead_end_payloads.append(obj)
+                except Exception:
+                    pass
+        if len(dead_end_payloads) > 20:
+            record_event("frontier.dead_ends_truncated", {"cell": cell_id, "received": len(dead_end_payloads), "kept": 20})
+            dead_end_payloads = dead_end_payloads[:20]
+        for item in dead_end_payloads:
+            board.record_dead_end(
+                family=str(item.get("family", "")),
+                reason=str(item.get("reason", "")),
+                cell=cell_id,
+                experiment_id=experiment_id,
+            )
+            record_event("frontier.dead_end_recorded", {"cell": cell_id, "experiment_id": experiment_id, **item})
+
+        cand_payloads: list[dict] = []
+        if isinstance(result_files.get("frontier_candidate.json"), str):
+            try:
+                obj = json.loads(result_files["frontier_candidate.json"])
+                if isinstance(obj, list):
+                    cand_payloads.extend(x for x in obj if isinstance(x, dict))
+                elif isinstance(obj, dict):
+                    cand_payloads.append(obj)
+            except Exception:
+                pass
+        for line in stdout.splitlines():
+            if line.startswith("FRONTIER_CANDIDATE_JSON:"):
+                try:
+                    obj = json.loads(line.split(":", 1)[1].strip())
+                    if isinstance(obj, dict):
+                        cand_payloads.append(obj)
+                except Exception:
+                    pass
+
+        if not cand_payloads:
+            return
+
+        from core.sota_seeds.shannon_c7_sota import verify_c7_independent_set, verify_yu_gao_gadget
+        try:
+            from core.sota_seeds.open_math_frontier import OPEN_MATH_VERIFIERS
+        except Exception as exc:  # the C_7 path must keep working without the open-math module
+            OPEN_MATH_VERIFIERS = {}
+            log.warning("heartbeat.open_math_verifiers_unavailable", error=str(exc))
+        verdicts = []
+        for payload in cand_payloads[:20]:
+          try:
+            ctype = payload.get("candidate_type")
+            if isinstance(ctype, str) and ctype in OPEN_MATH_VERIFIERS:
+                verdicts.append(self._publish_open_math_candidate(board, payload, cell_id, experiment_id))
+                continue
+            if ctype == "c7_independent_set":
+                dim = int(payload.get("dim", 5))
+                v = verify_c7_independent_set(payload.get("vertices"), dim)
+                if not v.get("valid"):
+                    verdict = {"candidate_type": ctype, "accepted": False, "valid": False, "verification": v}
+                    record_event("frontier.candidate_rejected", {"cell": cell_id, "experiment_id": experiment_id, **verdict})
+                    verdicts.append(verdict)
+                    continue
+                pub = board.record_verified_result(
+                    target=f"C_7^{dim}",
+                    value=v["size"],
+                    kind="lower_bound",
+                    cell=cell_id,
+                    experiment_id=experiment_id,
+                    verifier="host_c7_independent_verifier",
+                    verified_independently=True,
+                    witness_sha256=v["sha256"],
+                    rate=v["rate"],
+                    parent_rate=payload.get("parent_rate"),
+                    notes=str(payload.get("notes", ""))[:200],
+                )
+                verdict = {"candidate_type": ctype, "valid": True, "size": v["size"], "dim": dim, **pub}
+                record_event("frontier.candidate_verified", {"cell": cell_id, "experiment_id": experiment_id, **verdict})
+                verdicts.append(verdict)
+            elif ctype == "yu_gao_gadget":
+                dim = int(payload.get("dim", 5))
+                v = verify_yu_gao_gadget(
+                    payload.get("I"),
+                    payload.get("pairs"),
+                    payload.get("PH"),
+                    payload.get("PV"),
+                    payload.get("X"),
+                    dim=dim,
+                )
+                if not v.get("valid"):
+                    verdict = {"candidate_type": ctype, "accepted": False, "valid": False, "verification": v}
+                    record_event("frontier.candidate_rejected", {"cell": cell_id, "experiment_id": experiment_id, **verdict})
+                    verdicts.append(verdict)
+                    continue
+                pub = board.record_verified_result(
+                    target="capacity_rate",
+                    value=v["best_rate"],
+                    kind="lower_bound",
+                    cell=cell_id,
+                    experiment_id=experiment_id,
+                    verifier="host_yu_gao_gadget_verifier",
+                    verified_independently=True,
+                    witness_sha256=v["sha256"],
+                    rate=v["best_rate"],
+                    notes=f"params={v['params']} best_k={v['best_k']}",
+                )
+                verdict = {"candidate_type": ctype, "valid": True, "params": v["params"], "best_k": v["best_k"], "best_rate": v["best_rate"], **pub}
+                record_event("frontier.candidate_verified", {"cell": cell_id, "experiment_id": experiment_id, **verdict})
+                verdicts.append(verdict)
+            else:
+                verdict = {"candidate_type": str(ctype)[:80], "accepted": False, "valid": False,
+                           "verification": {"errors": [f"unknown candidate_type {str(ctype)[:80]!r}"]}}
+                record_event("frontier.candidate_rejected", {"cell": cell_id, "experiment_id": experiment_id, **verdict})
+                verdicts.append(verdict)
+          except Exception as exc:  # one malformed payload must not abort the others or the cycle
+            verdict = {"candidate_type": str(payload.get("candidate_type") if isinstance(payload, dict) else None)[:80],
+                       "accepted": False, "valid": False, "verification": {"errors": [f"verifier error: {exc}"]}}
+            record_event("frontier.candidate_rejected", {"cell": cell_id, "experiment_id": experiment_id, **verdict})
+            verdicts.append(verdict)
+        if verdicts:
+            result["frontier_verification"] = verdicts
+
+    def _harvest_workspace_frontier(self) -> list[dict]:
+        """Verify frontier_candidate*/frontier_dead_end* files left in the workspace or cell root.
+
+        Models often write these files by absolute path into their persistent workspace instead of
+        the experiment's temporary cwd (run-03: two SOTA-matching witnesses were never seen by the
+        host). Every new or changed file is hashed into the evidence chain and verified; background
+        job files are fingerprinted so later edits are detectable.
+        """
+        board = getattr(self, "_frontier_board", None)
+        if board is None:
+            return []
+        from pathlib import Path
+        import hashlib as _hashlib
+        cell_id = str(self.config.get("cell_id", "agent"))
+        seen = getattr(self, "_harvest_seen", None)
+        if seen is None:
+            seen = self._harvest_seen = {}
+        roots = [Path.cwd()]
+        ws = self.config.get("workspace_dir")
+        if ws:
+            roots.append(Path(ws))
+        verdicts: list[dict] = []
+        for root in roots:
+            try:
+                files = sorted(p for p in root.iterdir() if not p.is_symlink() and p.is_file() and p.suffix == ".json" and (
+                    p.name.startswith("frontier_candidate") or p.name.startswith("frontier_dead_end")))
+            except OSError:
+                continue
+            for p in files:
+                try:
+                    cap = 524_288 if p.name.startswith("frontier_dead_end") else 8_388_608
+                    if p.stat().st_size > cap:
+                        continue
+                    data = p.read_bytes()
+                except OSError:
+                    continue
+                digest = _hashlib.sha256(data).hexdigest()
+                if seen.get(str(p)) == digest:
+                    continue
+                seen[str(p)] = digest
+                record_bytes(f"harvest:{p.name}", data, "application/json")
+                record_event("frontier.workspace_file_harvested", {"cell": cell_id, "path": str(p), "sha256": digest})
+                key = "frontier_dead_end.json" if p.name.startswith("frontier_dead_end") else "frontier_candidate.json"
+                fake = {"stdout": "", "result_files": {key: data.decode("utf-8", errors="ignore")}}
+                self._publish_frontier_from_experiment(fake, f"harvest:{p.name}:{digest[:12]}")
+                verdicts.extend(v for v in fake.get("frontier_verification", []) if isinstance(v, dict))
+        # fingerprint background-job files so they are covered by the evidence chain
+        if ws:
+            jobs = Path(ws) / "jobs"
+            if jobs.is_dir():
+                snap = {}
+                try:
+                    job_dirs = sorted(jobs.iterdir())
+                except OSError:
+                    job_dirs = []
+                for jd in job_dirs:
+                    if jd.is_symlink() or not jd.is_dir():
+                        continue
+                    try:
+                        entries = sorted(jd.iterdir())
+                    except OSError:
+                        continue
+                    for f in entries:
+                        try:
+                            if not f.is_symlink() and f.is_file() and f.stat().st_size <= 64 * 1024 * 1024:
+                                snap[f"{jd.name}/{f.name}"] = _hashlib.sha256(f.read_bytes()).hexdigest()
+                        except OSError:
+                            pass
+                fp = _hashlib.sha256(json.dumps(snap, sort_keys=True).encode()).hexdigest()
+                if snap and getattr(self, "_jobs_fingerprint", None) != fp:
+                    self._jobs_fingerprint = fp
+                    record_event("workspace.jobs_snapshot", {"cell": cell_id, "files": snap})
+        compact = []
+        for v in verdicts[:5]:
+            item = {k: v[k] for k in ("candidate_type", "valid", "accepted", "target", "value", "sota_status",
+                                       "witness_path", "priority_check_required") if k in v}
+            if not v.get("valid"):
+                item["errors"] = list((v.get("verification") or {}).get("errors") or [])[:3]
+            item["source"] = "workspace_harvest"
+            compact.append(item)
+        return compact
+
+    def _publish_open_math_candidate(self, board, payload: dict, cell_id: str, experiment_id: str) -> dict:
+        """Verify an open-math witness on the host, save it, and offer it to the FrontierBoard."""
+        from pathlib import Path
+        from core.sota_seeds.open_math_frontier import verify_open_math_candidate
+        ctype = payload.get("candidate_type")
+        v = verify_open_math_candidate(payload)
+        if not v.get("valid"):
+            verdict = {"candidate_type": ctype, "accepted": False, "valid": False,
+                       "verification": {"errors": list(v.get("errors") or [])[:5]}}
+            record_event("frontier.candidate_rejected", {"cell": cell_id, "experiment_id": experiment_id, **verdict})
+            return verdict
+        witness_dir = Path(board.path).parent / "witnesses"
+        witness_dir.mkdir(parents=True, exist_ok=True)
+        safe_target = "".join(ch if ch.isalnum() else "_" for ch in str(v["target"]))
+        witness_path = witness_dir / f"{safe_target}__v{v['value']}__{v['sha256'][:12]}.json"
+        if not witness_path.exists():
+            tmp_path = witness_path.with_suffix(".tmp")
+            tmp_path.write_text(json.dumps({
+                "candidate_type": ctype, "target": v["target"], "kind": v["kind"], "value": v["value"],
+                "statement": v.get("statement"), "sha256": v["sha256"], "cell": cell_id,
+                "experiment_id": experiment_id, "verifier": "host_open_math_verifier",
+                "witness": v.get("witness"),
+            }, ensure_ascii=False) + "\n", encoding="utf-8")
+            tmp_path.replace(witness_path)
+        pub = board.record_verified_result(
+            target=v["target"], value=v["value"], kind=v["kind"], cell=cell_id, experiment_id=experiment_id,
+            verifier="host_open_math_verifier", verified_independently=True, witness_sha256=v["sha256"],
+            notes=f"witness={witness_path}",
+        )
+        verdict = {"candidate_type": ctype, "valid": True, "target": v["target"], "value": v["value"],
+                   "statement": v.get("statement"), "witness_path": str(witness_path),
+                   "priority_check_required": pub.get("sota_status") == "NEW_SOTA_ADVANCE", **pub}
+        record_event("frontier.candidate_verified", {"cell": cell_id, "experiment_id": experiment_id,
+                                                     **{k: val for k, val in verdict.items() if k != "record"}})
+        return verdict
 
     async def _act_decompose(self, thought: dict) -> dict:
         """Break a complex goal into sub-goals."""
@@ -1207,6 +1729,10 @@ class Heartbeat:
         tool_name = thought.get("tool_name", action_details.get("tool_name", ""))
         tool_input = thought.get("tool_input", action_details.get("tool_input", ""))
         domain = thought.get("domain", action_details.get("domain", "mathematics"))
+        if not isinstance(tool_input, str):
+            # Models often send the JSON object itself; tools expect a string.
+            # (run-03: tool_input[:60] on a dict raised KeyError and lost the whole cycle.)
+            tool_input = json.dumps(tool_input, ensure_ascii=False) if tool_input is not None else ""
 
         config = getattr(self, "config", {})
         allowed = config.get("allowed_scientific_tools") if isinstance(config, dict) else None
@@ -1245,6 +1771,24 @@ class Heartbeat:
             worker_metrics_fn = getattr(self._atlas_tools, "worker_metrics", None)
             worker_metrics = worker_metrics_fn() if callable(worker_metrics_fn) else {}
             assessment = assess_tool_output(result, tool_name=tool_name, tool_input=tool_input)
+            if tool_name == "lean4_prove_certificate" and assessment.get("certificate_verified") is True:
+                summary_obj = assessment.get("verified_summary") if isinstance(assessment.get("verified_summary"), dict) else {}
+                new_code_hash = summary_obj.get("stripped_code_hash") or summary_obj.get("code_hash")
+                if new_code_hash:
+                    for prior_id, prior_rec in (getattr(self, "_experiment_receipts", {}) or {}).items():
+                        if not isinstance(prior_rec, dict) or not prior_rec.get("certificate_verified"):
+                            continue
+                        prior_obs = prior_rec.get("verified_summary")
+                        if not isinstance(prior_obs, dict):
+                            prior_obs = ((prior_rec.get("operational_observation") or {}).get("output") or {}).get("verified_summary")
+                        if not isinstance(prior_obs, dict):
+                            prior_obs = {}
+                        prior_hash = prior_obs.get("stripped_code_hash") or prior_obs.get("code_hash")
+                        if prior_hash and prior_hash == new_code_hash:
+                            assessment["duplicate_certificate"] = True
+                            assessment["duplicate_of"] = prior_id
+                            assessment.setdefault("markers", []).append(f"duplicate_certificate:{prior_id}")
+                            break
             if config.get("require_tool_certificate", False) and not (
                 assessment.get("certificate_verified") is True
                 and assessment.get("input_bound") is True
@@ -1253,8 +1797,35 @@ class Heartbeat:
                 assessment["markers"].append("request-bound scientific certificate required")
             record_event("atlas.tool_assessment", {"tool_name": tool_name, "tool_input": tool_input,
                                                    "assessment": assessment})
-            from core.provenance import get_provenance_manager
-            provenance_record = get_provenance_manager().record_execution(
+            if not assessment["usable"]:
+                self._consecutive_tool_failures[tool_name] = self._consecutive_tool_failures.get(tool_name, 0) + 1
+                if self._consecutive_tool_failures[tool_name] >= 4:
+                    record_event(
+                        "tool.stagnation_cooldown",
+                        {"tool_name": tool_name, "consecutive_failures": self._consecutive_tool_failures[tool_name]},
+                    )
+            else:
+                self._consecutive_tool_failures[tool_name] = 0
+            frontier_publish = None
+            if tool_name == "frontier_verify" and getattr(self, "_frontier_board", None) is not None:
+                try:
+                    req = json.loads(tool_input) if isinstance(tool_input, str) else dict(tool_input)
+                    cand = req.get("candidate") if isinstance(req, dict) else None
+                    if cand is None and isinstance(req, dict) and req.get("candidate_path"):
+                        from pathlib import Path as _P
+                        cp = _P(str(req["candidate_path"])).resolve()
+                        ws = self.config.get("workspace_dir")
+                        if ws and cp.is_relative_to(_P(ws).resolve()) and cp.is_file() and cp.stat().st_size <= 8_388_608:
+                            cand = json.loads(cp.read_text(encoding="utf-8"))
+                    if isinstance(cand, dict):
+                        record_bytes("frontier_verify:candidate", json.dumps(cand, sort_keys=True).encode(), "application/json")
+                        frontier_publish = self._publish_open_math_candidate(
+                            self._frontier_board, cand, str(self.config.get("cell_id", "agent")), "frontier_verify")
+                except Exception as exc:
+                    frontier_publish = {"valid": False, "verification": {"errors": [f"publish failed: {exc}"]}}
+            from core.provenance import get_provenance_manager, _atomic_write_bytes
+            prov_mgr = get_provenance_manager()
+            provenance_record = prov_mgr.record_execution(
                 tool_name=tool_name,
                 tool_input=tool_input,
                 tool_output=str(result),
@@ -1264,6 +1835,18 @@ class Heartbeat:
                 extra={"scientific_assessment": assessment, **({"exception": exception} if exception else {})},
             )
             experiment_id = provenance_record["experiment_id"]
+            prov_path_str = str(prov_mgr.base_dir / experiment_id / "provenance.json")
+
+            if tool_name == "lean4_prove_certificate":
+                try:
+                    lean_req = json.loads(tool_input) if isinstance(tool_input, str) else tool_input
+                    lean_src = lean_req.get("lean_code") if isinstance(lean_req, dict) else None
+                    if isinstance(lean_src, str) and lean_src.strip():
+                        lean_bytes = lean_src.encode("utf-8")
+                        _atomic_write_bytes(prov_mgr.base_dir / experiment_id / "theorem.lean", lean_bytes)
+                        record_bytes("lean4-theorem-source", lean_bytes, "text/plain")
+                except Exception as exc:
+                    log.warning("heartbeat.lean4_persist_source_failed", experiment_id=experiment_id, error=str(exc))
 
             # Retain completed tool calls, including outputs rejected by the evaluator
             self._tool_results_history.append({
@@ -1299,7 +1882,7 @@ class Heartbeat:
                         "tool_name": tool_name, "domain": domain, "input": tool_input,
                         "result": str(result)[:500], "experiment_id": experiment_id,
                         "success": False, "error": "unusable_tool_output",
-                        "provenance_path": f"data/experiments/{experiment_id}/provenance.json",
+                        "provenance_path": prov_path_str,
                         "duration_seconds": round(duration_seconds, 3),
                         "atlas_worker": worker_metrics, "scientific_assessment": assessment,
                     },
@@ -1313,7 +1896,7 @@ class Heartbeat:
                     "assessment": assessment,
                     "result": result,
                     "experiment_id": experiment_id,
-                    "provenance_path": f"data/experiments/{experiment_id}/provenance.json",
+                    "provenance_path": prov_path_str,
                     "duration_seconds": duration_seconds,
                     "atlas_worker": worker_metrics,
                 }
@@ -1330,7 +1913,7 @@ class Heartbeat:
                     "input": tool_input,
                     "result": str(result)[:500],
                     "experiment_id": experiment_id,
-                    "provenance_path": f"data/experiments/{experiment_id}/provenance.json",
+                    "provenance_path": prov_path_str,
                     "duration_seconds": round(duration_seconds, 3),
                     "atlas_worker": worker_metrics,
                     "scientific_assessment": assessment,
@@ -1348,10 +1931,11 @@ class Heartbeat:
                 "success": True,
                 "result": result,
                 "experiment_id": experiment_id,
-                "provenance_path": f"data/experiments/{experiment_id}/provenance.json",
+                "provenance_path": prov_path_str,
                 "duration_seconds": duration_seconds,
                 "atlas_worker": worker_metrics,
                 "assessment": assessment,
+                **({"frontier_verification": [frontier_publish]} if frontier_publish else {}),
             }
         except Exception as e:
             log.error("heartbeat.scientific_tool_error", tool=tool_name, error=str(e))
@@ -1615,19 +2199,44 @@ class Heartbeat:
 
         # Retire or complete subgoals in the goal stack
         goal_id = thought.get("goal_id")
+        assessment = action_result.get("assessment") if isinstance(action_result, dict) else None
+        cert_ok = bool(
+            isinstance(action_result, dict)
+            and action_result.get("type") == "run_scientific_tool"
+            and isinstance(assessment, dict)
+            and assessment.get("certificate_verified") is True
+            and assessment.get("input_bound") is True
+            and not assessment.get("duplicate_certificate")
+        )
+        if cert_ok or (action_succeeded(action_result) and thought.get("new_verified_progress") is True):
+            self._cycles_without_verified_gain = 0
+        else:
+            self._cycles_without_verified_gain += 1
+
         if goal_id and hasattr(self, "goal_stack") and self.goal_stack:
             goal = self.goal_stack.goals.get(goal_id)
             if goal and getattr(goal, "status", None) and getattr(goal.status, "value", "") == "active":
                 goal.attempts += 1
                 action_success = action_succeeded(action_result)
-                record_event('goal.execution_observed', {'goal_id': goal_id,
-                    'execution_success': action_success, 'attempts': goal.attempts,
-                    'scientific_goal_verified_complete': False})
-                # A program exiting successfully does not discharge a scientific goal.
-                # Budgets retire a pending subgoal; they never verify it or the root mission.
-                if goal.depth > 0 and goal.attempts >= getattr(goal, 'max_attempts', 5):
-                    await self.goal_stack.retire_goal(goal_id,
-                        reason=f'Attempt budget exhausted ({goal.attempts}); last execution_success={action_success}; goal not independently verified')
+                if goal.depth > 0 and cert_ok and thought.get("complete_subgoal") is True:
+                    await self.goal_stack.complete_goal(
+                        goal_id,
+                        result=f"Completed via verified certificate {action_result.get('experiment_id', '')}".strip(),
+                    )
+                    record_event('goal.completed_with_certificate', {
+                        'goal_id': goal_id,
+                        'experiment_id': action_result.get('experiment_id', ''),
+                        'scientific_goal_verified_complete': True,
+                    })
+                else:
+                    record_event('goal.execution_observed', {'goal_id': goal_id,
+                        'execution_success': action_success, 'attempts': goal.attempts,
+                        'scientific_goal_verified_complete': False})
+                    # A program exiting successfully does not discharge a scientific goal.
+                    # Budgets retire a pending subgoal; they never verify it or the root mission.
+                    if goal.depth > 0 and goal.attempts >= getattr(goal, 'max_attempts', 5):
+                        await self.goal_stack.retire_goal(goal_id,
+                            reason=f'Attempt budget exhausted ({goal.attempts}); last execution_success={action_success}; goal not independently verified')
 
     async def _check_breakthrough(self, thought: dict, action_result: dict):
         """Check if we discovered something worth reporting to the human."""
@@ -1787,12 +2396,17 @@ class Heartbeat:
                 "operating_contract": self._operating_contract,
                 "previous_goal_verified_complete": False, "transition_reason": transition_reason,
             }) as proposal:
+                fast_cfg = getattr(self.reasoning, "config", {})
+                fast_max_tokens = 16384
+                if isinstance(fast_cfg, dict) and isinstance(fast_cfg.get("fast"), dict):
+                    fast_max_tokens = max(1024, int(fast_cfg["fast"].get("max_tokens", 16384)))
                 response = await self.reasoning.client.chat(
                     model=self.reasoning.fast_model,
                     messages=messages,
                     temperature=0.7,
-                    max_tokens=1024,
+                    max_tokens=fast_max_tokens,
                     format_json=True,
+                    num_ctx=getattr(self.reasoning, "fast_ctx", 32768),
                     think=getattr(self.reasoning, "fast_think", False),
                 )
                 incomplete = response.get("done") is False or response.get("done_reason") == "length"

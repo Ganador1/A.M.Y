@@ -96,11 +96,16 @@ class WebSensor:
 
         await _rate_limit("arxiv")
 
+        # AND the keywords and rank by relevance: `all:<whole phrase>` sorted by date returned the newest
+        # papers matching ANY word (e.g. "Schur number lower bound" -> computer-vision papers).
+        import re as _re
+        terms = [t for t in _re.findall(r"[A-Za-z0-9]+", query) if len(t) > 1][:8]
+        search_query = " AND ".join(f"all:{t}" for t in terms) if terms else f"all:{query}"
         url = (
             f"https://export.arxiv.org/api/query?"
-            f"search_query=all:{urllib.parse.quote(query)}"
+            f"search_query={urllib.parse.quote(search_query)}"
             f"&start=0&max_results={min(self.max_papers, 10)}"
-            f"&sortBy=submittedDate&sortOrder=descending"
+            f"&sortBy=relevance&sortOrder=descending"
         )
 
         try:

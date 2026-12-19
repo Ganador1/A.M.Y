@@ -839,58 +839,28 @@ class AdvancedStatisticsService:
             confidence_level=0.95
         )
 
-    def _analyze_correlations(
-        self,
-        data: np.ndarray,
-        config: Dict[str, Any]
-    ) -> CorrelationAnalysis:
-        """Analiza correlaciones entre variables (para datos multivariados)."""
-        if len(data.shape) < 2 or data.shape[1] < 2:
-            raise ValueError("Se requieren al menos 2 variables para análisis de correlación")
-
-        # Usar las dos primeras columnas para el análisis
-        x = data[:, 0]
-        y = data[:, 1]
-
-        # Correlación de Pearson
-        if HAS_SCIPY and stats is not None:
-            try:
-                pearson_result = stats.pearsonr(x, y)
-                spearman_result = stats.spearmanr(x, y)
-                kendall_result = stats.kendalltau(x, y)
-
-                # Extraer valores usando indexing seguro
-                pearson_r = float(np.array(pearson_result)[0])
-                pearson_p = float(np.array(pearson_result)[1])
-                spearman_rho = float(np.array(spearman_result)[0])
-                spearman_p = float(np.array(spearman_result)[1])
-                kendall_tau = float(np.array(kendall_result)[0])
-                kendall_p = float(np.array(kendall_result)[1])
-            except BiologyError:
-                # Fallback en caso de error
-                pearson_r = float(np.corrcoef(x, y)[0, 1])
-                pearson_p = 0.05
-                spearman_rho = pearson_r
-                spearman_p = pearson_p
-                kendall_tau = pearson_r * 0.7
-                kendall_p = pearson_p
-        else:
-            # Cálculo manual de Pearson
-            pearson_r = float(np.corrcoef(x, y)[0, 1])
-            pearson_p = 0.05  # Valor placeholder
-            spearman_rho = pearson_r  # Aproximación
-            spearman_p = pearson_p
-            kendall_tau = pearson_r * 0.7  # Aproximación
-            kendall_p = pearson_p
-
-        return CorrelationAnalysis(
-            pearson_r=pearson_r,
-            pearson_p_value=pearson_p,
-            spearman_rho=spearman_rho,
-            spearman_p_value=spearman_p,
-            kendall_tau=kendall_tau,
-            kendall_p_value=kendall_p
-        )
+    def _analyze_correlations(self, data: np.ndarray, config: Dict[str, Any]) -> CorrelationAnalysis:
+        """Compute three statistics on the first two columns with explicit failures."""
+        if not HAS_SCIPY or stats is None:
+            raise ImportError("SciPy is required for correlation coefficients and p-values")
+        values = np.asarray(data, dtype=float)
+        if values.ndim != 2 or values.shape[1] < 2 or values.shape[0] < 3:
+            raise ValueError("Correlation requires at least three paired observations and two columns")
+        x, y = values[:, 0], values[:, 1]
+        if not np.all(np.isfinite(x)) or not np.all(np.isfinite(y)):
+            raise ValueError("Correlation inputs must be finite")
+        if np.ptp(x) == 0 or np.ptp(y) == 0:
+            raise ValueError("Correlation is undefined for a constant input")
+        results = [stats.pearsonr(x, y), stats.spearmanr(x, y), stats.kendalltau(x, y)]
+        pairs = [(float(result[0]), float(result[1])) for result in results]
+        if any(not np.isfinite(r) or not np.isfinite(p) or not -1 - 1e-14 <= r <= 1 + 1e-14 or not -1e-14 <= p <= 1 + 1e-14
+               for r, p in pairs):
+            raise ValueError("Correlation backend returned undefined statistics")
+        # Some SciPy versions return 1 + one ulp for a two-sided null p-value.
+        pairs = [(min(1.0, max(-1.0, r)), min(1.0, max(0.0, p))) for r, p in pairs]
+        return CorrelationAnalysis(pearson_r=pairs[0][0], pearson_p_value=pairs[0][1],
+                                   spearman_rho=pairs[1][0], spearman_p_value=pairs[1][1],
+                                   kendall_tau=pairs[2][0], kendall_p_value=pairs[2][1])
 
     def _reduce_dimensionality(
         self,

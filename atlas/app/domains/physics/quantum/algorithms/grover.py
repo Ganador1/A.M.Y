@@ -42,7 +42,7 @@ def create_grover_search_qiskit(
 
     Args:
         n_qubits (int): Number of qubits to search. Currently optimized for 2 qubits.
-        target_state (str): Binary string representing the state to find (e.g., "11", "101").
+        target_state (str): Two-bit binary string representing the state to find (e.g., "11", "01").
 
     Returns:
         Dict[str, Any]: Results including the circuit, probabilities, and the 
@@ -50,18 +50,16 @@ def create_grover_search_qiskit(
 
     Raises:
         RuntimeError: If Qiskit is not available.
+        ValueError: If the requested problem is not a two-qubit binary target.
     """
+    if type(n_qubits) is not int or n_qubits != 2:
+        raise ValueError("This implementation requires exactly two qubits")
+    if not isinstance(target_state, str) or len(target_state) != 2 or set(target_state) - {'0', '1'}:
+        raise ValueError("target_state must be exactly two binary digits")
     if not QISKIT_AVAILABLE:
         raise RuntimeError("Qiskit is not installed.")
 
     try:
-        # Robustness: Restrict to 2 qubits for this specific implementation
-        # The original logic was hardcoded for 2 qubits structure (cz gate usage)
-        # Extending to N qubits requires MCX (Multi-Controlled X) gates.
-        if n_qubits != 2:
-            logger.warning("Current manual implementation optimized for 2 qubits. Forcing n_qubits=2.")
-            n_qubits = 2
-
         qc = QuantumCircuit(n_qubits)
 
         # 1. Initialization: Equal superposition |s⟩ = H^n |0⟩
@@ -73,9 +71,8 @@ def create_grover_search_qiskit(
         # For |11⟩, CZ does exactly this.
         # For other states, we wrap CZ with X gates on '0' bits to transform w to 11.
         
-        # Ensure target state string length matches n_qubits, padding with '0' if needed
-        # or taking last n bits. For clarity, let's normalize.
-        target = target_state.zfill(n_qubits)[-n_qubits:]
+        # Preserve the validated target exactly.
+        target = target_state
         
         # Qiskit uses little-endian (q0 is propertly the rightmost bit in string, 
         # but string indexing target[0] usually implies MSB. 
@@ -106,12 +103,9 @@ def create_grover_search_qiskit(
             qc.h(q)
             qc.x(q)
         
-        # Multi-controlled Z logic (for 2 qubits: H(1) -> CZ(0,1) -> H(1))
-        # Equivalent to CZ but acting on different basis
-        qc.h(1)
+        # H^n X^n CZ X^n H^n is inversion about the mean up to global sign.
         qc.cz(0, 1)
-        qc.h(1)
-        
+
         for q in range(n_qubits):
             qc.x(q)
             qc.h(q)
@@ -141,7 +135,7 @@ def create_grover_search_qiskit(
             "results": {
                 "probabilities": probabilities,
                 "most_likely_state": most_likely,
-                "success_probability": float(max(probabilities))
+                "success_probability": float(probabilities[int(target, 2)])
             }
         }
 

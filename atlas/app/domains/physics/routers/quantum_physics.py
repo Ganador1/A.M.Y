@@ -10,7 +10,7 @@ Ethics & Safety:
 
 from fastapi import APIRouter, HTTPException
 from ..quantum.quantum_physics_service import QuantumPhysicsService
-from app.domains.models import BaseResponse
+from app.models.advanced_models import BaseResponse
 from app.exceptions.domain.physics import QuantumError
 
 router = APIRouter()

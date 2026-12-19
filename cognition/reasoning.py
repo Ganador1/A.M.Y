@@ -395,7 +395,8 @@ experiment_ids; a valid calculation does not certify your interpretation.
   - Run statistical analysis on data (scipy.stats)
   - Build mathematical models to test predictions
   - Generate synthetic data to validate a theory
-  AVAILABLE LIBRARIES: numpy, scipy, matplotlib. DO NOT use pandas, sympy, or scikit-learn.
+  AVAILABLE LIBRARIES: numpy, scipy, sympy, mpmath, networkx, matplotlib, pandas, pysat (python-sat: from pysat.solvers import Solver; from pysat.examples.rc2 import RC2; from pysat.formula import WCNF), ortools (from ortools.sat.python import cp_model), z3 (import z3). DO NOT use scikit-learn or cvxpy.
+  SANDBOX I/O RULE: Each Python experiment executes in an isolated temporary directory without access to 'blobs/*.bin' or relative 'data/experiments/...' files, and stdout is capped at 5,000 characters. Always print compact quantitative summaries (< 4,000 chars) rather than dumping huge raw tables.
 - **run_script**: Write bash scripts for local data processing, local file organization, analysis pipelines. NOTE: The environment is strictly NETWORK-OFFLINE. NEVER use curl, wget, git clone, or internet commands.
 - **write_paper**: Write a full academic paper when you have NOVEL, VALIDATED findings.
   Do NOT write papers on unverified claims. Only after experiment or search_literature confirms them.
@@ -493,17 +494,23 @@ class ReasoningEngine:
         """
         with evidence_span("reasoning.decision", {"focus": focus, "context": context}) as span:
             messages = self._build_reasoning_prompt(focus, context, world_model)
+            configured_max = self.config["reasoner"].get("max_tokens", 16384)
             recovery = getattr(self, '_truncation_recovery', False)
             if recovery:
+                recovery_cap = self.config["reasoner"].get(
+                    "recovery_max_tokens",
+                    32768 if configured_max > 32768 else (16384 if configured_max > 16384 else 8192),
+                )
+                recovery_tokens = min(recovery_cap, configured_max)
                 messages.append({'role': 'user', 'content': 'Your previous output exceeded its budget. Choose ONE small action. Return compact JSON under 4000 characters, code under 80 lines; split the task into smaller experiments. Do not repeat the oversized response.'})
-                record_event('reasoning.recovery_policy', {'think': False, 'max_tokens': 8192,
+                record_event('reasoning.recovery_policy', {'think': False, 'max_tokens': recovery_tokens,
                     'reason': 'prior_output_truncated', 'same_model': self.reasoner_model})
             try:
                 response = await self.client.chat(
                     model=self.reasoner_model,
                     messages=messages,
                     temperature=self.config["reasoner"].get("temperature", 0.7),
-                    max_tokens=min(8192, self.config["reasoner"].get("max_tokens", 16384)) if recovery else self.config["reasoner"].get("max_tokens", 16384),
+                    max_tokens=recovery_tokens if recovery else configured_max,
                     format_json=True,
                     num_ctx=self.reasoner_ctx,
                     think=False if recovery else getattr(self, "reasoner_think", False),
@@ -611,15 +618,25 @@ class ReasoningEngine:
                 model=self.reasoner_model,
                 messages=messages,
                 temperature=0.3,
-                max_tokens=2048,
+                max_tokens=max(4096, int(self.config.get("reasoner", {}).get("code_gen_max_tokens", 4096))),
                 num_ctx=self.reasoner_ctx,
-                think=getattr(self, "reasoner_think", False),
+                think=False,
             )
-            code = _extract_content(response)
+            if response.get("done") is False or response.get("done_reason") == "length":
+                log.warning("reasoning.code_gen_truncated", done_reason=response.get("done_reason"))
+                return "# Code generation returned truncated output\nraise RuntimeError('empty_or_truncated_generated_code')\n"
+            raw_content = ((response.get("message") or {}).get("content") or "").strip()
+            if not raw_content:
+                log.warning("reasoning.code_gen_empty")
+                return "# Code generation returned empty content\nraise RuntimeError('empty_or_truncated_generated_code')\n"
+            code = raw_content
             # Strip markdown code fences if present
             if code.startswith("```"):
                 lines = code.split("\n")
-                code = "\n".join(lines[1:-1])
+                if lines[-1].strip().startswith("```"):
+                    code = "\n".join(lines[1:-1])
+                else:
+                    code = "\n".join(lines[1:])
             return code
         except Exception as e:
             log.error("reasoning.code_gen_error", error=str(e))
@@ -652,7 +669,7 @@ class ReasoningEngine:
                 model=self.fast_model,
                 messages=messages,
                 temperature=0.5,
-                max_tokens=1024,
+                max_tokens=max(1024, int(self.config.get("fast", {}).get("max_tokens", 4096))),
                 format_json=True,
                 num_ctx=self.fast_ctx,
                 think=getattr(self, "fast_think", False),
@@ -841,11 +858,36 @@ class ReasoningEngine:
                              "tool if available for omitted results.\n"
                              + json.dumps(catalog, ensure_ascii=False, allow_nan=False) + "\n")
 
+        frontier_board = context.get("frontier_board")
+        frontier_block = ""
+        if isinstance(frontier_board, dict) and (
+            frontier_board.get("sota_baselines")
+            or frontier_board.get("verified_records")
+            or frontier_board.get("recent_dead_ends")
+        ):
+            frontier_block = (
+                "\n## Shared Verified Frontier Board & SOTA Baselines\n"
+                "Cross-cell canonical verified bounds and refuted dead-ends. Compare claims against published SOTA; "
+                "do NOT treat BELOW_SOTA_REPRODUCTION or RATE_NEUTRAL_PRODUCT as a breakthrough or repeat dead_ends.\n"
+                + json.dumps(frontier_board, ensure_ascii=False, default=str)[:4000]
+                + "\n"
+            )
+
+        stagnation_warning = context.get("stagnation_warning")
+        stagnation_block = ""
+        if isinstance(stagnation_warning, dict) and stagnation_warning.get("reason"):
+            stagnation_block = (
+                "\n## MANDATORY STRATEGY PIVOT\n"
+                f"Reason: {stagnation_warning['reason']}\n"
+                f"Instruction: {stagnation_warning.get('instruction', 'Switch representation, neighborhood, or tool immediately instead of repeating the same failing/stagnant pattern.')}\n"
+            )
+
         user_msg = (
             f"## Current Focus\n{focus.get('content', 'No specific focus')}\n"
             f"(Source: {focus.get('source', 'unknown')}, Type: {focus.get('type', 'unknown')})\n\n"
             f"## Current Goal\n{context.get('current_goal', 'Mission active')}\n"
             f"{sub_goals_block}"
+            f"{frontier_block}"
             f"## World Model State (internal beliefs; not independent confirmations)\n{wm_state or 'No beliefs yet'}\n\n"
             f"## Recent Thoughts (last 5)\n{recent_summary or 'First cycle'}\n"
             f"{queries_block}"
@@ -858,6 +900,7 @@ class ReasoningEngine:
             f"{budget_block}"
             f"{literature_loop_warning}"
             f"{loop_warning}"
+            f"{stagnation_block}"
             f"## Cycle\n#{context.get('cycle', 0)}\n\n"
             "What is your next cognitive step?"
         )
@@ -878,6 +921,28 @@ class ReasoningEngine:
                     "\"next_steps\":[\"future work\"]}. Lists may be empty; IDs must exist. "
                     "Retain assessment claims and limitations. Do not invent missing measurements."
                 )
+        allowed_scientific_tools = context.get("allowed_scientific_tools")
+        if isinstance(allowed_scientific_tools, list) and allowed_scientific_tools:
+            system_prompt += (
+                "\n\n## Enabled Scientific Tools\n"
+                + json.dumps(allowed_scientific_tools)
+                + "\nInvoke only these tool_name values when using run_scientific_tool."
+            )
+        scientific_tool_schemas = context.get("scientific_tool_schemas")
+        if isinstance(scientific_tool_schemas, list) and scientific_tool_schemas:
+            schema_lines = [
+                "\n\n## Scientific Tool Schemas (exact domain & input_format)",
+                "When choosing run_scientific_tool, set tool_name, domain, and tool_input strictly matching the tool's input_format below (note: some tools use JSON objects, commas, or semicolons rather than colons):",
+            ]
+            for item in scientific_tool_schemas:
+                if not isinstance(item, dict) or not item.get("name"):
+                    continue
+                tname = str(item.get("name", ""))
+                tdom = str(item.get("domain", "mathematics"))
+                tfmt = str(item.get("input_format", "string")).replace("\n", " ")[:180]
+                tdesc = str(item.get("description", "")).replace("\n", " ")[:150]
+                schema_lines.append(f'- {tname} (domain="{tdom}"): format={tfmt} — {tdesc}')
+            system_prompt += "\n".join(schema_lines)
         if operating_contract:
             system_prompt += ("\n\n## Persistent Operating Contract\n" + operating_contract
                               + "\nThese run constraints apply even when the current goal changes.")

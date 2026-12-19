@@ -7,6 +7,10 @@ Inspired by SOAR's universal subgoaling:
 - When a sub-goal is achieved, its result "chunks" back up
 - Goals have priority, deadlines, and dependency tracking
 """
+import json
+import os
+from pathlib import Path
+import tempfile
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -57,9 +61,79 @@ class GoalStack:
     what was learned (curriculum generation, like Voyager).
     """
 
-    def __init__(self, mission_config: dict):
+    def __init__(self, mission_config: dict, state_path: str | Path | None = None):
         self.goals: dict[str, Goal] = {}
         self.mission_id: str | None = None
+        self.state_path: Path | None = Path(state_path) if state_path is not None else None
+        self._pending_disk_subgoals: list[dict] = []
+        if self.state_path is not None:
+            self._load_persisted_subgoals()
+
+    def _load_persisted_subgoals(self) -> None:
+        if self.state_path is None or not self.state_path.exists():
+            return
+        try:
+            data = json.loads(self.state_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            log.warning("goal_stack.load_failed", path=str(self.state_path), error=str(exc))
+            return
+        rows = data.get("subgoals") if isinstance(data, dict) else None
+        if not isinstance(rows, list):
+            return
+        self._pending_disk_subgoals = [
+            row
+            for row in rows
+            if isinstance(row, dict)
+            and row.get("status") == GoalStatus.ACTIVE.value
+            and int(row.get("depth") or 1) > 0
+            and isinstance(row.get("description"), str)
+            and row["description"].strip()
+        ]
+
+    def _save_state(self) -> None:
+        if self.state_path is None:
+            return
+        self.state_path.parent.mkdir(parents=True, exist_ok=True)
+        mission_goal = (
+            self.goals[self.mission_id].description
+            if self.mission_id and self.mission_id in self.goals
+            else ""
+        )
+        subgoals = []
+        for g in self.goals.values():
+            if g.id == self.mission_id:
+                continue
+            subgoals.append(
+                {
+                    "id": g.id,
+                    "description": g.description,
+                    "parent_id": g.parent_id,
+                    "status": g.status.value,
+                    "priority": g.priority,
+                    "created_at": g.created_at,
+                    "completed_at": g.completed_at,
+                    "retired_at": g.retired_at,
+                    "retirement_reason": g.retirement_reason,
+                    "depth": g.depth,
+                    "result": g.result,
+                    "attempts": g.attempts,
+                    "max_attempts": g.max_attempts,
+                }
+            )
+        payload = json.dumps(
+            {"mission_id": self.mission_id, "mission_goal": mission_goal, "subgoals": subgoals},
+            indent=2,
+            ensure_ascii=False,
+        )
+        fd, tmp = tempfile.mkstemp(prefix=".goal_stack.", dir=self.state_path.parent)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                handle.write(payload)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(tmp, self.state_path)
+        finally:
+            Path(tmp).unlink(missing_ok=True)
 
     async def set_mission(self, goal: str, description: str = ""):
         """Set the top-level mission. Replaces any previous mission."""
@@ -75,6 +149,42 @@ class GoalStack:
         )
         self.goals[mission.id] = mission
         self.mission_id = mission.id
+
+        if self._pending_disk_subgoals:
+            pending = self._pending_disk_subgoals
+            self._pending_disk_subgoals = []
+            pending_ids = {str(row.get("id")) for row in pending if row.get("id")}
+            seen_descs: set[str] = set()
+            for row in pending:
+                desc = row["description"].strip()
+                if desc.lower() in seen_descs:
+                    continue
+                seen_descs.add(desc.lower())
+                gid = str(row.get("id") or str(uuid.uuid4())[:8])
+                while gid in self.goals:
+                    gid = str(uuid.uuid4())[:8]
+                parent_id = str(row.get("parent_id") or "")
+                if parent_id not in pending_ids:
+                    parent_id = mission.id
+                depth = max(1, int(row.get("depth") or 1))
+                sub = Goal(
+                    id=gid,
+                    description=desc,
+                    parent_id=parent_id,
+                    status=GoalStatus.ACTIVE,
+                    priority=float(row.get("priority") or 0.7),
+                    created_at=float(row.get("created_at") or time.time()),
+                    depth=depth,
+                    attempts=int(row.get("attempts") or 0),
+                    max_attempts=int(row.get("max_attempts") or 5),
+                )
+                self.goals[gid] = sub
+                parent_goal = self.goals.get(parent_id)
+                if parent_goal is not None and gid not in parent_goal.sub_goal_ids:
+                    parent_goal.sub_goal_ids.append(gid)
+            log.info("goal_stack.subgoals_rehydrated", count=len(seen_descs), mission_id=mission.id)
+
+        self._save_state()
         log.info("goal_stack.mission_set", goal=goal, id=mission.id)
 
     async def push_subgoal(self, parent: str, description: str, priority: float = 0.5) -> str:
@@ -111,6 +221,7 @@ class GoalStack:
             parent=parent_goal.description[:40] if parent_goal else "none",
             depth=subgoal.depth,
         )
+        self._save_state()
         return subgoal.id
 
     async def complete_goal(self, goal_id: str, result: str = ""):
@@ -137,6 +248,7 @@ class GoalStack:
                 if all_sub_done and parent.status == GoalStatus.BLOCKED:
                     parent.status = GoalStatus.ACTIVE
                     log.info("goal_stack.parent_unblocked", description=parent.description[:80])
+        self._save_state()
 
     async def retire_goal(self, goal_id: str, reason: str = ""):
         """Remove pending work from scheduling without asserting achievement.
@@ -152,6 +264,7 @@ class GoalStack:
         goal.retirement_reason = reason
         log.info("goal_stack.goal_retired", goal_id=goal.id,
                  description=goal.description[:80], reason=reason)
+        self._save_state()
 
     async def get_active_goals(self) -> list[dict]:
         """Get all currently active goals, sorted by priority."""

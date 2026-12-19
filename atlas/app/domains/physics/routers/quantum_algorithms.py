@@ -13,15 +13,19 @@ Endpoints disponibles:
 - GET /health: Estado del servicio
 """
 
-from fastapi import APIRouter, HTTPException, BackgroundTasks
+from fastapi import APIRouter
 from pydantic import BaseModel, Field
-from typing import Dict, List, Any, Optional, Union
-import numpy as np
+from typing import Dict, List, Any, Optional, Union, Literal
+import math
+import json
+import time
+from starlette.concurrency import run_in_threadpool
+from fastapi.responses import JSONResponse
+from ..quantum.input_contracts import http_pauli_terms
 import logging
 from datetime import datetime
 
 from ..quantum.quantum_algorithms_service import QuantumAlgorithmsService
-from app.exceptions.domain.physics import QuantumError
 
 logger = logging.getLogger(__name__)
 
@@ -53,6 +57,7 @@ class QAOARequest(BaseModel):
         description="Número de capas QAOA",
         ge=1,
         le=10,
+        strict=True,
         example=2
     )
     optimizer: str = Field(
@@ -65,6 +70,7 @@ class QAOARequest(BaseModel):
         description="Máximo número de iteraciones",
         ge=10,
         le=1000,
+        strict=True,
         example=100
     )
     backend: str = Field(
@@ -77,6 +83,7 @@ class QAOARequest(BaseModel):
         description="Número de shots",
         ge=100,
         le=10000,
+        strict=True,
         example=1024
     )
 
@@ -91,26 +98,27 @@ class VQERequest(BaseModel):
         }
     )
     ansatz: str = Field(
-        default="EfficientSU2",
+        default="hardware_efficient",
         description="Tipo de ansatz",
-        example="EfficientSU2"
+        example="hardware_efficient"
     )
     optimizer: str = Field(
-        default="SLSQP",
+        default="COBYLA",
         description="Optimizador clásico",
-        example="SLSQP"
+        example="COBYLA"
     )
     max_iterations: int = Field(
         default=200,
         description="Máximo número de iteraciones",
         ge=50,
         le=1000,
+        strict=True,
         example=200
     )
     backend: str = Field(
-        default="statevector_simulator",
+        default="qiskit",
         description="Backend cuántico",
-        example="statevector_simulator"
+        example="qiskit"
     )
     initial_point: Optional[List[float]] = Field(
         default=None,
@@ -125,6 +133,7 @@ class QuantumAdvantageRequest(BaseModel):
         description="Tamaño del problema",
         ge=2,
         le=20,
+        strict=True,
         example=10
     )
     problem_type: str = Field(
@@ -160,10 +169,11 @@ class QAOAResponse(BaseModel):
     execution_time: float = Field(description="Tiempo de ejecución en segundos")
     backend_used: str = Field(description="Backend utilizado")
     shots_used: int = Field(description="Número de shots utilizados")
-    error: Optional[str] = Field(description="Mensaje de error si aplica")
+    error: Optional[str] = Field(default=None, description="Mensaje de error si aplica")
 
 class VQEResponse(BaseModel):
     """Response de cálculo VQE."""
+    energy_kind: str = "variational_estimate_not_certified_ground_state"
     success: bool = Field(description="Indica si el cálculo fue exitoso")
     ground_state_energy: float = Field(description="Energía del estado fundamental")
     optimal_parameters: List[float] = Field(description="Parámetros óptimos del ansatz")
@@ -173,7 +183,7 @@ class VQEResponse(BaseModel):
     ansatz_info: Dict[str, Any] = Field(description="Información del ansatz")
     execution_time: float = Field(description="Tiempo de ejecución en segundos")
     backend_used: str = Field(description="Backend utilizado")
-    error: Optional[str] = Field(description="Mensaje de error si aplica")
+    error: Optional[str] = Field(default=None, description="Mensaje de error si aplica")
 
 class QuantumAdvantageResponse(BaseModel):
     """Response de análisis de ventaja cuántica."""
@@ -184,203 +194,115 @@ class QuantumAdvantageResponse(BaseModel):
     advantage_analysis: Dict[str, Any] = Field(description="Análisis de ventaja cuántica")
     recommendations: List[str] = Field(description="Recomendaciones basadas en el análisis")
     scalability_projection: Dict[str, Any] = Field(description="Proyección de escalabilidad")
-    error: Optional[str] = Field(description="Mensaje de error si aplica")
+    error: Optional[str] = Field(default=None, description="Mensaje de error si aplica")
 
 
 # Endpoints
-@router.post("/qaoa/optimize", response_model=QAOAResponse)
+class UnavailableResponse(BaseModel):
+    success: Literal[False] = False
+    status: str = "unavailable"
+    capability: str
+    code: str
+    error: str
+    result: None = None
+    scientific_result_produced: Literal[False] = False
+
+
+def unavailable(capability, code, message, status_code=501):
+    """An absent computation has no numeric placeholder result."""
+    return JSONResponse(status_code=status_code, content={
+        "success": False, "status": "unavailable", "capability": capability,
+        "code": code, "error": message, "result": None,
+        "scientific_result_produced": False})
+
+
+def backend_metadata():
+    return [{"name": name, "available": bool(quantum_service.available and handle is not None)}
+            for name, handle in (("qiskit", quantum_service.qiskit_backend),
+                                 ("pennylane", quantum_service.pennylane_device))]
+
+
+@router.post("/qaoa/optimize", response_model=QAOAResponse, responses={501: {"model": UnavailableResponse}})
 async def optimize_with_qaoa(request: QAOARequest):
-    """
-    Ejecuta optimización usando QAOA (Quantum Approximate Optimization Algorithm).
-    
-    Resuelve problemas de optimización combinatoria usando un enfoque híbrido
-    cuántico-clásico con el algoritmo QAOA.
-    """
-    try:
-        logger.info(f"Iniciando optimización QAOA para problema: {request.problem_type}")
-        
-        # Ejecutar QAOA
-        result = await quantum_service.run_qaoa(
-            problem_type=request.problem_type,
-            problem_data=request.problem_data,
-            p_layers=request.p_layers,
-            optimizer=request.optimizer,
-            max_iterations=request.max_iterations,
-            backend=request.backend,
-            shots=request.shots
-        )
-        
-        if result["success"]:
-            return QAOAResponse(
-                success=True,
-                problem_type=request.problem_type,
-                optimal_parameters=result["optimal_parameters"],
-                optimal_value=result["optimal_value"],
-                optimal_solution=result["optimal_solution"],
-                convergence_data=result["convergence_data"],
-                circuit_depth=result["circuit_depth"],
-                execution_time=result["execution_time"],
-                backend_used=request.backend,
-                shots_used=request.shots
-            )
-        else:
-            return QAOAResponse(
-                success=False,
-                problem_type=request.problem_type,
-                optimal_parameters=[],
-                optimal_value=0.0,
-                optimal_solution=[],
-                convergence_data={},
-                circuit_depth=0,
-                execution_time=0.0,
-                backend_used=request.backend,
-                shots_used=request.shots,
-                error=result.get("error", "Error desconocido en QAOA")
-            )
-            
-    except QuantumError as e:
-        logger.error(f"Error en optimización QAOA: {e}")
-        raise HTTPException(status_code=500, detail=f"Error en QAOA: {str(e)}")
+    """The HTTP problem compiler and solution decoder are not implemented."""
+    return unavailable("qaoa", "problem_adapter_not_implemented",
+                       "QAOA problem_type/problem_data compilation and solution extraction are not implemented")
 
-@router.post("/vqe/ground-state", response_model=VQEResponse)
+@router.post("/vqe/ground-state", response_model=VQEResponse, responses={code: {"model": UnavailableResponse} for code in (501, 502, 503)})
 async def calculate_ground_state_vqe(request: VQERequest):
-    """
-    Calcula el estado fundamental usando VQE (Variational Quantum Eigensolver).
-    
-    Encuentra el estado fundamental de un Hamiltoniano dado usando
-    un enfoque variacional híbrido cuántico-clásico.
-    """
+    """Adapt the implemented synchronous Qiskit solver without inventing outputs."""
     try:
-        logger.info("Iniciando cálculo VQE para estado fundamental")
-        
-        # Ejecutar VQE
-        result = await quantum_service.run_vqe(
-            hamiltonian=request.hamiltonian,
-            ansatz=request.ansatz,
-            optimizer=request.optimizer,
-            max_iterations=request.max_iterations,
-            backend=request.backend,
-            initial_point=request.initial_point
-        )
-        
-        if result["success"]:
-            return VQEResponse(
-                success=True,
-                ground_state_energy=result["ground_state_energy"],
-                optimal_parameters=result["optimal_parameters"],
-                eigenstate=result.get("eigenstate"),
-                convergence_data=result["convergence_data"],
-                hamiltonian_info=result["hamiltonian_info"],
-                ansatz_info=result["ansatz_info"],
-                execution_time=result["execution_time"],
-                backend_used=request.backend
-            )
-        else:
-            return VQEResponse(
-                success=False,
-                ground_state_energy=0.0,
-                optimal_parameters=[],
-                eigenstate=None,
-                convergence_data={},
-                hamiltonian_info={},
-                ansatz_info={},
-                execution_time=0.0,
-                backend_used=request.backend,
-                error=result.get("error", "Error desconocido en VQE")
-            )
-            
-    except QuantumError as e:
-        logger.error(f"Error en cálculo VQE: {e}")
-        raise HTTPException(status_code=500, detail=f"Error en VQE: {str(e)}")
+        terms, n_qubits = http_pauli_terms(request.hamiltonian)
+    except ValueError as exc:
+        return unavailable("vqe", "invalid_hamiltonian", str(exc), 422)
+    # The existing library ignores or substitutes unsupported choices. Do not do
+    # that on behalf of an HTTP caller. Other backends remain library-level only.
+    if request.backend != "qiskit" or request.ansatz != "hardware_efficient" or request.optimizer not in {"COBYLA", "SPSA", "L_BFGS_B"} or request.initial_point is not None:
+        return unavailable("vqe", "unsupported_solver_options",
+                           "Supported HTTP VQE: qiskit, hardware_efficient, COBYLA/SPSA/L_BFGS_B, no initial_point")
+    if not quantum_service.available or quantum_service.qiskit_backend is None:
+        return unavailable("vqe", "backend_unavailable", "The configured Qiskit backend is unavailable", 503)
+    started = time.perf_counter()
+    try:
+        result = await run_in_threadpool(quantum_service.solve_vqe,
+            molecular_hamiltonian=terms, num_qubits=n_qubits,
+            ansatz_type=request.ansatz, optimizer=request.optimizer,
+            max_iterations=request.max_iterations, backend="qiskit")
+        if not isinstance(result, dict) or result.get("success") is not True:
+            return unavailable("vqe", "solver_failed", "The backend did not produce a successful VQE result", 502)
+        energy, params = result.get("ground_state_energy"), result.get("optimal_parameters")
+        if type(energy) not in (int, float) or not math.isfinite(energy):
+            raise ValueError("Nonfinite or missing variational energy")
+        if not isinstance(params, list) or len(params) > 100000 or any(type(v) not in (int, float) or not math.isfinite(v) for v in params):
+            raise ValueError("Invalid variational parameters")
+        if result.get("backend") != "qiskit":
+            raise ValueError("Backend identity mismatch")
+        convergence = {key: result[key] for key in ("optimizer_evals", "energy_history") if key in result}
+        response = VQEResponse(success=True, ground_state_energy=energy,
+            optimal_parameters=params, eigenstate=None, convergence_data=convergence,
+            hamiltonian_info={"num_qubits": n_qubits, "terms": terms, "wire_convention": "Qiskit Pauli labels"},
+            ansatz_info=result.get("ansatz_info", {}), execution_time=time.perf_counter()-started,
+            backend_used="qiskit", error=None)
+        # Validate JSON serialization inside the error boundary. No missing
+        # eigenstate or convergence data is fabricated to fill the old schema.
+        json.dumps(response.model_dump(mode="python"), allow_nan=False)
+        payload = response.model_dump(mode="json")
+        return JSONResponse(content=payload)
+    except Exception as exc:
+        logger.warning("VQE backend/output failure: %s", type(exc).__name__)
+        return unavailable("vqe", "solver_execution_failed",
+                           "VQE execution or output validation failed; no usable result was produced", 502)
 
-@router.post("/quantum-advantage", response_model=QuantumAdvantageResponse)
+@router.post("/quantum-advantage", response_model=QuantumAdvantageResponse, responses={501: {"model": UnavailableResponse}})
 async def analyze_quantum_advantage(request: QuantumAdvantageRequest):
-    """
-    Analiza la ventaja cuántica comparando métodos cuánticos vs clásicos.
-    
-    Evalúa el rendimiento de algoritmos cuánticos frente a métodos clásicos
-    para determinar cuándo existe ventaja cuántica.
-    """
-    try:
-        logger.info(f"Analizando ventaja cuántica para problema de tamaño {request.problem_size}")
-        
-        # Ejecutar análisis de ventaja cuántica
-        result = await quantum_service.analyze_quantum_advantage(
-            problem_size=request.problem_size,
-            problem_type=request.problem_type,
-            classical_methods=request.classical_methods,
-            quantum_methods=request.quantum_methods,
-            metrics=request.metrics
-        )
-        
-        if result["success"]:
-            return QuantumAdvantageResponse(
-                success=True,
-                problem_size=request.problem_size,
-                classical_results=result["classical_results"],
-                quantum_results=result["quantum_results"],
-                advantage_analysis=result["advantage_analysis"],
-                recommendations=result["recommendations"],
-                scalability_projection=result["scalability_projection"]
-            )
-        else:
-            return QuantumAdvantageResponse(
-                success=False,
-                problem_size=request.problem_size,
-                classical_results={},
-                quantum_results={},
-                advantage_analysis={},
-                recommendations=[],
-                scalability_projection={},
-                error=result.get("error", "Error en análisis de ventaja cuántica")
-            )
-            
-    except QuantumError as e:
-        logger.error(f"Error en análisis de ventaja cuántica: {e}")
-        raise HTTPException(status_code=500, detail=f"Error en análisis: {str(e)}")
+    """Complexity heuristics do not implement the requested benchmark campaign."""
+    return unavailable("quantum_advantage", "comparison_not_implemented",
+                       "Matched classical/quantum benchmark orchestration and uncertainty analysis are not implemented")
 
-@router.get("/circuits")
+@router.get("/circuits", responses={501: {"model": UnavailableResponse}})
 async def get_available_circuits():
-    """Lista los tipos de circuitos cuánticos disponibles."""
-    try:
-        circuits = await quantum_service.get_available_circuits()
-        return {
-            "success": True,
-            "circuits": circuits,
-            "total": len(circuits)
-        }
-    except QuantumError as e:
-        logger.error(f"Error obteniendo circuitos: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+    """No circuit catalog is implemented by the current service."""
+    return unavailable("circuits", "catalog_not_implemented", "No circuit catalog is implemented")
 
 @router.get("/backends")
 async def get_quantum_backends():
-    """Lista los backends cuánticos disponibles."""
-    try:
-        backends = await quantum_service.get_available_backends()
-        return {
-            "success": True,
-            "backends": backends,
-            "total": len(backends)
-        }
-    except QuantumError as e:
-        logger.error(f"Error obteniendo backends: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+    """Report configured backend handles, without executing a scientific job."""
+    backends = backend_metadata()
+    return {"success": True, "backends": backends, "total": len(backends),
+            "available_count": sum(item["available"] for item in backends),
+            "availability_scope": "configured handles; no backend execution self-test"}
 
 @router.get("/health")
 async def health_check():
-    """Verifica el estado del servicio de algoritmos cuánticos."""
-    try:
-        health = await quantum_service.health_check()
-        return health
-    except QuantumError as e:
-        logger.error(f"Error en health check: {e}")
-        return {
-            "service": "quantum_algorithms",
-            "status": "error",
-            "error": str(e),
-            "timestamp": datetime.now().isoformat()
-        }
+    """Separate router health, backend availability and unimplemented adapters."""
+    backends = backend_metadata()
+    available = any(item["available"] for item in backends)
+    return {"success": True, "service": "quantum_algorithms", "status": "ok" if quantum_service.available and quantum_service.qiskit_backend is not None else "degraded",
+            "backend_available": available, "backends": backends,
+            "capabilities": {"qaoa_http": "not_implemented", "vqe_http": "qiskit_adapter",
+                             "quantum_advantage_http": "not_implemented", "circuit_catalog": "not_implemented"},
+            "vqe_http_available": bool(quantum_service.available and quantum_service.qiskit_backend is not None),
+            "backend_self_tested": False, "timestamp": datetime.now().isoformat()}
 
 @router.get("/examples")
 async def get_usage_examples():
@@ -401,8 +323,8 @@ async def get_usage_examples():
                 "pauli_strings": ["ZZ", "XX", "YY"],
                 "coefficients": [1.0, 0.5, 0.5]
             },
-            "ansatz": "EfficientSU2",
-            "optimizer": "SLSQP",
+            "ansatz": "hardware_efficient",
+            "optimizer": "COBYLA",
             "max_iterations": 200
         },
         "quantum_advantage_example": {

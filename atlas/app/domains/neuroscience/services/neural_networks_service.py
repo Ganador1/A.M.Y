@@ -405,61 +405,12 @@ class NeuralNetworksService(MockBaseService):
             logger.error(f"Error en transfer learning: {e}")
             raise ValueError(f"Error en transfer learning: {str(e)}")
     
-    async def hyperparameter_optimization(self, 
-                                        model_architecture: ModelArchitecture,
-                                        X_train: np.ndarray,
-                                        y_train: np.ndarray,
-                                        X_val: np.ndarray,
-                                        y_val: np.ndarray) -> Dict[str, Any]:
-        """
-        Optimización automática de hiperparámetros.
-        
-        Args:
-            model_architecture: Arquitectura del modelo
-            X_train: Datos de entrenamiento
-            y_train: Etiquetas de entrenamiento
-            X_val: Datos de validación
-            y_val: Etiquetas de validación
-            
-        Returns:
-            Diccionario con mejores hiperparámetros encontrados
-        """
-        if not SKLEARN_AVAILABLE:
-            raise ImportError("Scikit-learn no está disponible")
-        
-        try:
-            # Espacio de búsqueda de hiperparámetros
-            param_space = self.advanced_config["optimization"]["hyperparameter_space"]
-            
-            best_params = {}
-            best_score = 0
-            
-            # Búsqueda aleatoria simplificada
-            for trial in range(self.advanced_config["optimization"]["optimization_trials"]):
-                # Seleccionar parámetros aleatorios
-                params = {
-                    "learning_rate": np.random.choice(param_space["learning_rate"]),
-                    "batch_size": np.random.choice(param_space["batch_size"]),
-                    "dropout_rate": np.random.choice(param_space["dropout_rate"])
-                }
-                
-                # Evaluar modelo con estos parámetros (simplificado)
-                score = np.random.random()  # Placeholder for actual evaluation
-                
-                if score > best_score:
-                    best_score = score
-                    best_params = params
-            
-            return {
-                "best_params": best_params,
-                "best_score": best_score,
-                "optimization_trials": self.advanced_config["optimization"]["optimization_trials"],
-                "param_space": param_space
-            }
-            
-        except NeuroscienceError as e:
-            logger.error(f"Error en optimización de hiperparámetros: {e}")
-            raise ValueError(f"Error en optimización: {str(e)}")
+    async def hyperparameter_optimization(self, model_architecture: ModelArchitecture,
+                                        X_train: np.ndarray, y_train: np.ndarray,
+                                        X_val: np.ndarray, y_val: np.ndarray) -> Dict[str, Any]:
+        """Reject the unimplemented training/evaluation search explicitly."""
+        raise NotImplementedError(
+            "Hyperparameter optimization requires training and validation; no evaluator is implemented")
     
     async def model_interpretability(self, 
                                    model: Any,
@@ -516,7 +467,7 @@ class NeuralNetworksService(MockBaseService):
                 "cnn_architectures": TENSORFLOW_AVAILABLE,
                 "lstm_architectures": TENSORFLOW_AVAILABLE,
                 "transfer_learning": TENSORFLOW_AVAILABLE,
-                "hyperparameter_optimization": SKLEARN_AVAILABLE,
+                "hyperparameter_optimization": False,
                 "model_interpretability": INTERPRETABILITY_AVAILABLE,
                 "pytorch_support": PYTORCH_AVAILABLE,
                 "transformers_support": TRANSFORMERS_AVAILABLE

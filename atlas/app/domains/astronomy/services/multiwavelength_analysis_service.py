@@ -738,89 +738,43 @@ class MultiWavelengthAnalysisService:
         return ObjectType.MAIN_SEQUENCE_STAR  # Por defecto
 
     def _analyze_variability_correlations(
-        self,
-        variability_data: Dict[SpectralBand, List[Tuple[float, float]]],
+        self, variability_data: Dict[SpectralBand, List[Tuple[float, float]]],
         config: Dict[str, Any]
     ) -> List[VariabilityCorrelation]:
-        """Analiza correlaciones de variabilidad entre bandas espectrales."""
+        """Pearson tests on exact shared timestamps, with no interpolation or fabricated p-values."""
+        if not HAS_SCIPY or stats is None:
+            raise ImportError("SciPy is required for variability correlation p-values")
+        series = {}
+        for band, observations in variability_data.items():
+            values = np.asarray(observations, dtype=float)
+            if values.size == 0:
+                series[band] = {}
+                continue
+            if values.ndim != 2 or values.shape[1] != 2 or not np.all(np.isfinite(values)):
+                raise ValueError("Variability observations must be finite [time, magnitude] pairs")
+            if len(np.unique(values[:, 0])) != len(values):
+                raise ValueError("Duplicate timestamps require an explicit aggregation policy")
+            series[band] = dict(values.tolist())
         correlations = []
-        bands = list(variability_data.keys())
-
-        for i, _ in enumerate(bands):
-            for j in range(i + 1, len(bands)):
-                band1, band2 = bands[i], bands[j]
-
-                # Extraer series temporales
-                times1, mags1 = zip(*variability_data[band1])
-                times2, mags2 = zip(*variability_data[band2])
-
-                # Interpolar a tiempos comunes (simplificado)
-                common_times = sorted(set(times1) & set(times2))
-                if len(common_times) < 5:
+        bands = list(series)
+        for i, band1 in enumerate(bands):
+            for band2 in bands[i + 1:]:
+                common = sorted(series[band1].keys() & series[band2].keys())
+                if len(common) < 5:
                     continue
-
-                # Buscar mediciones en tiempos comunes
-                common_mags1 = []
-                common_mags2 = []
-
-                for t in common_times:
-                    if t in times1 and t in times2:
-                        idx1 = list(times1).index(t)
-                        idx2 = list(times2).index(t)
-                        common_mags1.append(mags1[idx1])
-                        common_mags2.append(mags2[idx2])
-
-                if len(common_mags1) < 3:
-                    continue
-
-                # Calcular correlación
-                try:
-                    if HAS_SCIPY and stats is not None:
-                        corr_result = stats.pearsonr(common_mags1, common_mags2)
-                        corr_coeff = corr_result[0]
-                        p_value = corr_result[1]
-                    else:
-                        # Correlación manual
-                        corr_matrix = np.corrcoef(common_mags1, common_mags2)
-                        corr_coeff = corr_matrix[0, 1] if corr_matrix.shape == (2, 2) else 0.0
-                        p_value = 0.05  # Valor placeholder
-                except BiologyError:
-                    corr_coeff = 0.0
-                    p_value = 1.0
-
-                # Amplitudes de variabilidad
-                amp1 = np.std(common_mags1)
-                amp2 = np.std(common_mags2)
-                amp_ratio = amp2 / amp1 if amp1 > 0 else 1.0
-
-                # Convertir a float y validar
-                corr_val = 0.0
-                p_val = 1.0
-
-                try:
-                    corr_val = float(corr_coeff)
-                    if not (-1.0 <= corr_val <= 1.0):
-                        corr_val = 0.0
-                except (ValueError, TypeError):
-                    corr_val = 0.0
-
-                try:
-                    p_val = float(p_value)
-                    if not (0.0 <= p_val <= 1.0):
-                        p_val = 1.0
-                except (ValueError, TypeError):
-                    p_val = 1.0
-
-                correlation = VariabilityCorrelation(
-                    band1=band1,
-                    band2=band2,
-                    correlation_coefficient=corr_val,
-                    correlation_p_value=p_val,
-                    variability_amplitude_ratio=amp_ratio
-                )
-
-                correlations.append(correlation)
-
+                x = np.asarray([series[band1][t] for t in common])
+                y = np.asarray([series[band2][t] for t in common])
+                if np.ptp(x) == 0 or np.ptp(y) == 0:
+                    raise ValueError("Variability correlation is undefined for constant measurements")
+                r, p = map(float, stats.pearsonr(x, y))
+                ratio = float(np.std(y) / np.std(x))
+                if not all(np.isfinite(v) for v in (r, p, ratio)) or not -1 - 1e-14 <= r <= 1 + 1e-14 or not -1e-14 <= p <= 1 + 1e-14:
+                    raise ValueError("Variability backend returned undefined statistics")
+                # Clip only roundoff already bounded by the validation above.
+                r, p = min(1.0, max(-1.0, r)), min(1.0, max(0.0, p))
+                correlations.append(VariabilityCorrelation(
+                    band1=band1, band2=band2, correlation_coefficient=r,
+                    correlation_p_value=p, variability_amplitude_ratio=ratio))
         return correlations
 
     def _population_synthesis(

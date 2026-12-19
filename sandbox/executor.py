@@ -56,6 +56,7 @@ class SandboxExecutor:
         config = config or {}
         self.max_time = config.get("max_execution_time", 300)
         self.max_memory = config.get("max_memory_mb", 2048)
+        self.max_cpu_workers = max(1, int(config.get("max_cpu_workers", 1)))
         self.use_docker = config.get("use_docker", False)
         # When True, a requested-but-unavailable stronger tier is refused
         # instead of silently downgrading. Defaults to mirroring use_docker:
@@ -188,8 +189,6 @@ class SandboxExecutor:
         lowered = code.lower()
 
         secret_markers = (
-            ".env",
-            ".secrets",
             "secrets_",
             "private.key",
             "ed25519_private",
@@ -198,15 +197,24 @@ class SandboxExecutor:
             "password",
             "token",
         )
+        secret_file_re = re.compile(
+            r"((?<![\w])\.(?:env|secrets)(?![\w])|secrets[_\-.]|private\.key|ed25519_private|id_rsa)"
+        )
         if not self.allow_sensitive_env:
-            env_access = re.search(r"\b(os\.environ|os\.getenv|env\s*\|?\s*grep|printenv)\b", lowered)
-            if env_access and any(marker in lowered for marker in secret_markers):
+            if re.search(r"\b(env\s*\|?\s*grep|printenv)\b", lowered):
                 return "sandbox code attempted to read sensitive environment variables"
-            secret_file_access = re.search(
-                r"(\.env|\.secrets|secrets[_\-.]|private\.key|ed25519_private|id_rsa)",
+            bulk_env = re.search(
+                r"(\bos\.environ\.(?:items|keys|values|copy)\b|(?:dict|list|print|repr)\(\s*os\.environ\s*\))",
                 lowered,
             )
-            if secret_file_access:
+            if bulk_env:
+                return "sandbox code attempted to read sensitive environment variables"
+            for line in lowered.splitlines():
+                if re.search(r"\b(os\.environ|os\.getenv)\b", line) and (
+                    any(marker in line for marker in secret_markers) or secret_file_re.search(line)
+                ):
+                    return "sandbox code attempted to read sensitive environment variables"
+            if secret_file_re.search(lowered):
                 return "sandbox code attempted to read local secret material"
 
         if not self.allow_network and re.search(
@@ -228,7 +236,8 @@ class SandboxExecutor:
             r"(import\s+(subprocess|importlib|runpy|ctypes)"
             r"|from\s+(subprocess|importlib|runpy|ctypes)\b"
             r"|importlib\.|\.import_module\(|runpy\.|ctypes\."
-            r"|os\.system|popen\(|pty\.|exec\(|eval\(|__import__\()",
+            r"|os\.system|popen\(|pty\.|\b(?:__builtins__|builtins)\b"
+            r"|(?<!def )(?<![.\w])(?:exec|eval|__import__)\()",
             lowered,
         ):
             return "subprocess and dynamic code execution are disabled in sandbox experiments"
@@ -291,6 +300,17 @@ class SandboxExecutor:
             stdout, stderr = await asyncio.wait_for(
                 asyncio.shield(communication_task), timeout=self.max_time
             )
+            result_files = {}
+            for fname in ("frontier_candidate.json", "frontier_dead_end.json"):
+                fpath = run_dir / fname
+                if fpath.is_file():
+                    try:
+                        max_bytes = 8_388_608 if fname == "frontier_candidate.json" else 524_288
+                        if fpath.stat().st_size <= max_bytes:
+                            result_files[fname] = fpath.read_text(encoding="utf-8", errors="ignore")
+                    except Exception:
+                        pass
+
             retained = self._retain_output(stdout, stderr, run_dir)
             return {
                 **retained,
@@ -298,6 +318,7 @@ class SandboxExecutor:
                 "stdout": stdout.decode("utf-8", errors="ignore")[:5000],
                 "stderr": stderr.decode("utf-8", errors="ignore")[:2000],
                 "return_code": proc.returncode,
+                "result_files": result_files,
             }
         except asyncio.TimeoutError:
             await self._terminate(proc)
@@ -331,7 +352,7 @@ class SandboxExecutor:
         skipped rather than failing the run. Runs in the forked child, so it
         must not touch self/async state.
         """
-        cpu = int(self.max_time) + 5  # grace over the wall-clock timeout
+        cpu = int(self.max_time) * self.max_cpu_workers + 15  # grace over multi-worker wall-clock timeout
         mem_bytes = int(self.max_memory) * 1024 * 1024
         limits = [(resource.RLIMIT_CPU, cpu)]
         if sys.platform != "darwin":  # RLIMIT_AS is unenforceable on macOS
@@ -342,13 +363,51 @@ class SandboxExecutor:
             except (ValueError, OSError):
                 pass
 
+    @staticmethod
+    def _process_tree_rss_mb(root_pid: int) -> float:
+        """Return combined RSS in MB for root_pid and its descendants (best-effort)."""
+        try:
+            proc = subprocess.run(
+                ["ps", "-axo", "pid=,ppid=,rss="],
+                capture_output=True,
+                text=True,
+                timeout=2,
+            )
+            if proc.returncode != 0:
+                return 0.0
+            children: dict[int, list[int]] = {}
+            rss_kb: dict[int, int] = {}
+            for line in proc.stdout.splitlines():
+                parts = line.split()
+                if len(parts) < 3:
+                    continue
+                try:
+                    pid, ppid, kb = int(parts[0]), int(parts[1]), int(parts[2])
+                except ValueError:
+                    continue
+                rss_kb[pid] = kb
+                children.setdefault(ppid, []).append(pid)
+            total_kb = 0
+            stack = [root_pid]
+            seen = set()
+            while stack:
+                cur = stack.pop()
+                if cur in seen:
+                    continue
+                seen.add(cur)
+                total_kb += rss_kb.get(cur, 0)
+                stack.extend(children.get(cur, ()))
+            return total_kb / 1024.0
+        except Exception:
+            return 0.0
+
     async def _execute_subprocess(self, code: str) -> dict:
         """Execute in a hardened subprocess: isolated cwd + rlimits + timeout.
 
         This is the FALLBACK tier (use_docker: false). It is not a security
         boundary, but it (a) runs in a throwaway working directory so a
         script writing to a relative path cannot clobber the repo, and
-        (b) caps CPU and memory via rlimits.
+        (b) caps CPU and memory via rlimits (plus RSS watchdog on macOS).
         """
         # Throwaway working directory — the child's cwd, so relative writes
         # land here instead of in the repo (this is what previously allowed
@@ -359,6 +418,8 @@ class SandboxExecutor:
 
         proc = None
         communication_task = None
+        rss_task = None
+        rss_exceeded: list[float] = []
         stdout = stderr = None
         # rlimit preexec is POSIX-only; skip on platforms without fork.
         preexec = self._rlimit_preexec if os.name == "posix" else None
@@ -370,12 +431,46 @@ class SandboxExecutor:
                 env=self._sandbox_env(),
                 cwd=str(run_dir),
                 preexec_fn=preexec,
+                start_new_session=True,  # own process group: _terminate kills forked helpers too
             )
             communication_task = asyncio.create_task(proc.communicate())
+
+            async def _watch_rss():
+                while proc.returncode is None:
+                    rss_mb = self._process_tree_rss_mb(proc.pid)
+                    if rss_mb > float(self.max_memory):
+                        rss_exceeded.append(rss_mb)
+                        await self._terminate(proc)
+                        return
+                    await asyncio.sleep(0.25)
+
+            if sys.platform == "darwin" and self.max_memory > 0:
+                rss_task = asyncio.create_task(_watch_rss())
+
             stdout, stderr = await asyncio.wait_for(
                 asyncio.shield(communication_task),
                 timeout=self.max_time,
             )
+
+            if rss_exceeded:
+                peak_mb = rss_exceeded[0]
+                return {
+                    "success": False,
+                    "stdout": stdout.decode("utf-8", errors="ignore")[:5000] if stdout else "",
+                    "stderr": f"Execution killed: RSS exceeded max_memory_mb ({peak_mb:.0f} MB > {self.max_memory} MB)",
+                    "return_code": -9,
+                }
+
+            result_files = {}
+            for fname in ("frontier_candidate.json", "frontier_dead_end.json"):
+                fpath = run_dir / fname
+                if fpath.is_file():
+                    try:
+                        max_bytes = 8_388_608 if fname == "frontier_candidate.json" else 524_288
+                        if fpath.stat().st_size <= max_bytes:
+                            result_files[fname] = fpath.read_text(encoding="utf-8", errors="ignore")
+                    except Exception:
+                        pass
 
             retained = self._retain_output(stdout, stderr, run_dir)
             return {
@@ -384,14 +479,48 @@ class SandboxExecutor:
                 "stdout": stdout.decode("utf-8", errors="ignore")[:5000],
                 "stderr": stderr.decode("utf-8", errors="ignore")[:2000],
                 "return_code": proc.returncode,
+                "result_files": result_files,
             }
         except asyncio.TimeoutError:
             await self._terminate(proc)
+            # Keep what the script printed and wrote before it was killed (run-03 lost the whole
+            # output of ~60 timed-out searches, including their best states).
+            partial_out = partial_err = b""
+            got_partial = False
+            if communication_task is not None:
+                try:
+                    partial_out, partial_err = await asyncio.wait_for(asyncio.shield(communication_task), timeout=15)
+                    got_partial = True
+                except Exception:
+                    partial_out = partial_err = b""
+            partial_out = partial_out or b""
+            partial_err = partial_err or b""
+            if got_partial:
+                stdout, stderr = partial_out, partial_err  # the finally block must not retain them a second time
+            result_files = {}
+            for fname in ("frontier_candidate.json", "frontier_dead_end.json"):
+                fpath = run_dir / fname
+                try:
+                    max_bytes = 8_388_608 if fname == "frontier_candidate.json" else 524_288
+                    if fpath.is_file() and fpath.stat().st_size <= max_bytes:
+                        result_files[fname] = fpath.read_text(encoding="utf-8", errors="ignore")
+                except Exception:
+                    pass
+            retained = {}
+            if got_partial:
+                try:
+                    retained = self._retain_output(partial_out, partial_err, run_dir)
+                except Exception:
+                    retained = {}
             return {
+                **retained,
                 "success": False,
-                "stdout": "",
-                "stderr": f"Execution timed out after {self.max_time}s",
+                "stdout": partial_out.decode("utf-8", errors="ignore")[-5000:],
+                "stderr": (f"Execution timed out after {self.max_time}s (partial output kept)\n"
+                           + partial_err.decode("utf-8", errors="ignore")[-1500:]),
                 "return_code": -1,
+                "timed_out": True,
+                "result_files": result_files,
             }
         except asyncio.CancelledError:
             await self._terminate(proc)
@@ -405,6 +534,12 @@ class SandboxExecutor:
                 "return_code": -1,
             }
         finally:
+            if rss_task is not None and not rss_task.done():
+                rss_task.cancel()
+                try:
+                    await rss_task
+                except asyncio.CancelledError:
+                    pass
             if stdout is None:
                 await self._retain_interrupted_output(communication_task, run_dir)
             shutil.rmtree(run_dir, ignore_errors=True)
@@ -414,6 +549,11 @@ class SandboxExecutor:
         """Kill a subprocess and reap it so it cannot linger as a zombie."""
         if proc is None or proc.returncode is not None:
             return
+        try:
+            import signal as _signal
+            os.killpg(proc.pid, _signal.SIGKILL)  # whole group (forked solvers, helpers)
+        except (ProcessLookupError, PermissionError, OSError):
+            pass
         try:
             proc.kill()
             await asyncio.wait_for(proc.wait(), timeout=5)

@@ -11,6 +11,7 @@ Each fact has:
 - Timestamp
 """
 import asyncio
+import copy
 import json
 import math
 import os
@@ -42,6 +43,8 @@ class SemanticMemory:
         self.facts: dict[str, dict] = {}
         self.claims: dict[str, dict] = {}
         self._dirty = False
+        self._revision = 0
+        self._save_lock = asyncio.Lock()
         self._last_save = 0.0
         self._load()
 
@@ -69,31 +72,48 @@ class SemanticMemory:
             self.facts = {}
             self.claims = {}
 
-    def _write_to_disk(self):
-        """Atomically persist the graph (tmp file + os.replace) so a crash
-        mid-write cannot leave a truncated file that _load would then wipe."""
+    def _write_to_disk(self, snapshot):
+        """Write an immutable snapshot; only its successful completion clears dirty."""
         tmp = self.graph_path.with_suffix(self.graph_path.suffix + ".tmp")
         with open(tmp, "w", encoding="utf-8") as f:
-            json.dump({"facts": self.facts, "claims": getattr(self, "claims", {}), "updated_at": time.time()}, f, indent=2)
+            json.dump(snapshot, f, indent=2, allow_nan=False)
+            f.flush()
+            os.fsync(f.fileno())
         os.replace(tmp, self.graph_path)
 
+    async def _persist(self, force=False):
+        # Serialise writers so concurrent add/flush cannot replace each other's
+        # temporary files. Mutations during the thread write stay dirty.
+        async with self._save_lock:
+            while self._dirty:
+                if not force and time.time() - self._last_save < self.save_interval_seconds:
+                    return
+                revision = self._revision
+                snapshot = copy.deepcopy({"facts": self.facts, "claims": self.claims,
+                                          "updated_at": time.time()})
+                writer = asyncio.create_task(asyncio.to_thread(self._write_to_disk, snapshot))
+                try:
+                    await asyncio.shield(writer)
+                except asyncio.CancelledError:
+                    # A cancelled await does not stop a worker thread. Keep the
+                    # lock until it finishes; leave the revision retryable.
+                    await writer
+                    self._dirty = True
+                    raise
+                self._last_save = time.time()
+                self._dirty = self._revision != revision
+                if not force:
+                    return
+
     async def _maybe_save(self):
-        """Flush to disk if dirty and the debounce interval has elapsed."""
+        """Record the mutation before a possibly failing or debounced write."""
+        self._revision += 1
         self._dirty = True
-        now = time.time()
-        if now - self._last_save < self.save_interval_seconds:
-            return
-        self._last_save = now
-        self._dirty = False
-        await asyncio.to_thread(self._write_to_disk)
+        await self._persist()
 
     async def flush(self):
-        """Force an immediate save if there are unsaved changes (call on shutdown)."""
-        if not self._dirty:
-            return
-        self._last_save = time.time()
-        self._dirty = False
-        await asyncio.to_thread(self._write_to_disk)
+        """Persist pending revisions; failed writes remain retryable."""
+        await self._persist(force=True)
 
     async def add_claim(self, subject: str, predicate: str, obj: str,
                         model_confidence=0.5, source: str = "", *,

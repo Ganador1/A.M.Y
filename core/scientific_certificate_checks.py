@@ -349,20 +349,238 @@ def _hodge(cert, expected_input, audit):
             "euler_characteristic": cert.get("euler_characteristic")}
 
 
+def _strip_lean_comments(code: str) -> str:
+    """Strip Lean 4 line (-- ...) and block (/- ... -/) comments."""
+    out: list[str] = []
+    i = 0
+    n = len(code)
+    block_depth = 0
+    while i < n:
+        if block_depth > 0:
+            if code.startswith("/-", i):
+                block_depth += 1
+                i += 2
+            elif code.startswith("-/", i):
+                block_depth -= 1
+                i += 2
+            else:
+                i += 1
+        elif code.startswith("/-", i):
+            block_depth += 1
+            i += 2
+        elif code.startswith("--", i):
+            nl = code.find("\n", i)
+            if nl == -1:
+                break
+            out.append("\n")
+            i = nl + 1
+        else:
+            out.append(code[i])
+            i += 1
+    return "".join(out)
+
+
+def _norm_lean_expr(expr: str) -> str:
+    s = re.sub(r"\s+", " ", expr.strip())
+    while len(s) >= 2 and s[0] == "(" and s[-1] == ")":
+        depth = 0
+        balanced = True
+        for idx, ch in enumerate(s):
+            if ch == "(":
+                depth += 1
+            elif ch == ")":
+                depth -= 1
+                if depth == 0 and idx < len(s) - 1:
+                    balanced = False
+                    break
+        if balanced and depth == 0:
+            s = s[1:-1].strip()
+        else:
+            break
+    return s
+
+
+def has_tautological_premise(lean_code: str, theorem_name: str = "") -> bool:
+    """Return True if a theorem directly restates one of its own binder hypotheses as the goal."""
+    cleaned = _strip_lean_comments(lean_code or "")
+    if theorem_name and theorem_name != "unnamed_theorem":
+        pattern = rf"\b(?:theorem|lemma)\s+{re.escape(theorem_name)}\b"
+    else:
+        pattern = r"\b(?:theorem|lemma)\s+\w+\b"
+    m = re.search(pattern, cleaned)
+    if not m:
+        return False
+
+    # Walk from end of theorem name to top-level ':='
+    pos = m.end()
+    n = len(cleaned)
+    paren = brace = brack = 0
+    assign_pos = -1
+    i = pos
+    while i < n - 1:
+        ch = cleaned[i]
+        if ch == "(":
+            paren += 1
+        elif ch == ")" and paren > 0:
+            paren -= 1
+        elif ch == "{":
+            brace += 1
+        elif ch == "}" and brace > 0:
+            brace -= 1
+        elif ch == "[":
+            brack += 1
+        elif ch == "]" and brack > 0:
+            brack -= 1
+        elif paren == 0 and brace == 0 and brack == 0 and cleaned.startswith(":=", i):
+            assign_pos = i
+            break
+        i += 1
+    if assign_pos == -1:
+        return False
+
+    header = cleaned[pos:assign_pos]
+    # Locate top-level '(' binders and rightmost top-level ':' (goal separator)
+    paren = brace = brack = 0
+    binder_spans: list[tuple[int, int]] = []
+    binder_start = -1
+    last_top_colon = -1
+    for idx, ch in enumerate(header):
+        if ch == "(":
+            if paren == 0 and brace == 0 and brack == 0:
+                binder_start = idx
+            paren += 1
+        elif ch == ")" and paren > 0:
+            paren -= 1
+            if paren == 0 and brace == 0 and brack == 0 and binder_start != -1:
+                binder_spans.append((binder_start, idx + 1))
+                binder_start = -1
+        elif ch == "{":
+            brace += 1
+        elif ch == "}" and brace > 0:
+            brace -= 1
+        elif ch == "[":
+            brack += 1
+        elif ch == "]" and brack > 0:
+            brack -= 1
+        elif ch == ":" and paren == 0 and brace == 0 and brack == 0:
+            # Avoid '::' (cons)
+            prev_ch = header[idx - 1] if idx > 0 else ""
+            next_ch = header[idx + 1] if idx + 1 < len(header) else ""
+            if prev_ch != ":" and next_ch != ":":
+                last_top_colon = idx
+
+    if last_top_colon == -1:
+        return False
+    goal_norm = _norm_lean_expr(header[last_top_colon + 1 :])
+    if not goal_norm:
+        return False
+
+    binder_names: set[str] = set()
+    premise_norms: set[str] = set()
+    for s_idx, e_idx in binder_spans:
+        inner = header[s_idx + 1 : e_idx - 1]
+        # Find binder ':' at inner depth 0
+        p = b = k = 0
+        colon_pos = -1
+        for j, ch in enumerate(inner):
+            if ch == "(":
+                p += 1
+            elif ch == ")" and p > 0:
+                p -= 1
+            elif ch == "{":
+                b += 1
+            elif ch == "}" and b > 0:
+                b -= 1
+            elif ch == "[":
+                k += 1
+            elif ch == "]" and k > 0:
+                k -= 1
+            elif ch == ":" and p == 0 and b == 0 and k == 0:
+                colon_pos = j
+                break
+        if colon_pos == -1:
+            continue
+        names_part = inner[:colon_pos].strip()
+        prop_part = _norm_lean_expr(inner[colon_pos + 1 :])
+        for nm in names_part.split():
+            if nm.isidentifier():
+                binder_names.add(nm)
+        if prop_part:
+            premise_norms.add(prop_part)
+
+    if goal_norm in premise_norms and any(tok in goal_norm for tok in (" ", "=", "∈", "≤", "≥", "<", ">", "≠")):
+        return True
+
+    # Reject trivial one-liner proofs that directly exact/assume a named premise verbatim without computation
+    body = re.sub(r"\s+", " ", cleaned[assign_pos + 2 :].strip())
+    exact_m = re.match(r"^(?:by\s+)?exact\s+([A-Za-z_][A-Za-z0-9_']*)\b", body)
+    if exact_m and exact_m.group(1) in binder_names and not re.search(r"\b(induction|cases|native_decide|decide|omega|simp|ring|linarith|refine)\b", body):
+        # Only if nothing meaningful follows
+        rest_after = body[exact_m.end() :].strip()
+        if not rest_after or rest_after.startswith(("theorem", "lemma", "def", "end", "#")):
+            return True
+    return False
+
+
 def _lean4(cert, expected_input, audit):
+    inp = None
+    if expected_input is not None:
+        if isinstance(expected_input, str):
+            try:
+                inp = json.loads(expected_input)
+            except Exception:
+                inp = None
+        elif isinstance(expected_input, dict):
+            inp = expected_input
+
+    if (
+        not isinstance(cert.get("code_hash"), str)
+        or not cert.get("code_hash")
+        or not isinstance(inp, dict)
+        or not isinstance(inp.get("lean_code"), str)
+        or not inp["lean_code"].strip()
+    ):
+        audit["scope"] = "Legacy observation; independent request-bound verification unavailable"
+        audit["verification_status"] = "unsupported_legacy_certificate"
+        raise ValueError("Independent request-bound verifier required; producer flags are not evidence")
+
     _require(cert.get("problem") == "Formal Theorem Verification (Lean 4)", "invalid problem in certificate")
     _require(cert.get("success") is True, "certificate reported success=False")
     _require(cert.get("verified_by_lean_kernel") is True, "theorem not verified by Lean 4 kernel")
     _require(cert.get("uses_sorry") is False, "theorem uses unproven sorry/admit")
+    _require(cert.get("introduces_axioms") is not True, "theorem introduces custom axioms")
+    _require(cert.get("vacuous_redefinition") is not True, "theorem redefines core mathematical types")
+    _require(
+        not re.search(
+            r"\b(?:abbrev|def|structure|inductive|opaque)\s+(?:Real|Nat|Int|Rat|Complex|Bool|Finset|ZMod|Real\.sin|Real\.cos|Real\.exp|Real\.log|Nat\.Prime)\b",
+            inp["lean_code"],
+        ),
+        "theorem redefines core mathematical types",
+    )
+    _require(cert.get("tautological_premise") is not True, "theorem proves a tautological restatement of a premise")
+    _require(
+        not has_tautological_premise(inp["lean_code"], str(cert.get("theorem_name") or "")),
+        "theorem proves a tautological restatement of a premise",
+    )
+    _require(cert.get("named_declaration_verified") is not False, "missing named theorem declaration")
+    _require(cert.get("return_code", 0) == 0, "lean 4 exited non-zero")
     _require(cert.get("status") == "PROVEN", f"unexpected status {cert.get('status')}")
+
+    raw_hash = hashlib.sha256(inp["lean_code"].encode("utf-8")).hexdigest()
+    stripped_hash = hashlib.sha256(inp["lean_code"].strip().encode("utf-8")).hexdigest()
+    _require(cert.get("code_hash") in {raw_hash, stripped_hash}, "code_hash mismatch with request input")
+
     audit["scope"] = "Lean 4 kernel formal theorem verification"
     audit["input_bound"] = True
+    audit["verification"] = {"valid": True, "kernel_verified": True}
     return {
         "problem": "Formal Theorem Verification (Lean 4)",
         "theorem_name": cert.get("theorem_name"),
         "proven": cert.get("proven"),
         "status": cert.get("status"),
         "code_hash": cert.get("code_hash"),
+        "stripped_code_hash": cert.get("stripped_code_hash"),
+        "full_source_hash": cert.get("full_source_hash"),
     }
 
 
@@ -399,7 +617,7 @@ def check_scientific_certificate(tool_name, output, *, expected_input=None):
         legacy_unverified = {
             "riemann_zeta_certificate", "bsd_elliptic_certificate",
             "p_vs_np_complexity_certificate", "yang_mills_lattice_certificate",
-            "hodge_variety_certificate", "lean4_prove_certificate",
+            "hodge_variety_certificate",
         }
         if tool_name in legacy_unverified:
             audit["scope"] = "Legacy observation; independent request-bound verification unavailable"
