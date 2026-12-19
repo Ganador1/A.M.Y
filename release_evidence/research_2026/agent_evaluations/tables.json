@@ -1,0 +1,853 @@
+{
+ "reflection_guard": [
+  {
+   "name": "cell-01",
+   "model": "deepseek-v4.1-flash:cloud",
+   "arm": "legacy",
+   "cycles": 24,
+   "calls": 39,
+   "reflections": 15,
+   "prompt_tokens": 210281,
+   "output_tokens": 54140,
+   "elapsed_seconds": 311.09176750000915
+  },
+  {
+   "name": "cell-02",
+   "model": "deepseek-v4.1-flash:cloud",
+   "arm": "fixed",
+   "cycles": 24,
+   "calls": 27,
+   "reflections": 3,
+   "prompt_tokens": 165038,
+   "output_tokens": 37350,
+   "elapsed_seconds": 215.41129616700346
+  },
+  {
+   "name": "cell-03",
+   "model": "deepseek-v4.1-flash:cloud",
+   "arm": "fixed",
+   "cycles": 24,
+   "calls": 27,
+   "reflections": 3,
+   "prompt_tokens": 165234,
+   "output_tokens": 37750,
+   "elapsed_seconds": 217.6258699579921
+  },
+  {
+   "name": "cell-04",
+   "model": "deepseek-v4.1-flash:cloud",
+   "arm": "legacy",
+   "cycles": 24,
+   "calls": 39,
+   "reflections": 15,
+   "prompt_tokens": 210615,
+   "output_tokens": 54348,
+   "elapsed_seconds": 307.21660516699194
+  }
+ ],
+ "reflection_budget": [
+  {
+   "cell": "cell-01",
+   "budget": 2048,
+   "task_passed": false,
+   "output_tokens": 32832,
+   "reflection_calls": [
+    {
+     "done_reason": "length",
+     "eval_count": 2048
+    }
+   ],
+   "reflection_accepted": [
+    false
+   ]
+  },
+  {
+   "cell": "cell-02",
+   "budget": 4096,
+   "task_passed": true,
+   "output_tokens": 24421,
+   "reflection_calls": [
+    {
+     "done_reason": "stop",
+     "eval_count": 2912
+    }
+   ],
+   "reflection_accepted": [
+    true
+   ]
+  },
+  {
+   "cell": "cell-03",
+   "budget": 4096,
+   "task_passed": true,
+   "output_tokens": 23281,
+   "reflection_calls": [
+    {
+     "done_reason": "stop",
+     "eval_count": 3811
+    }
+   ],
+   "reflection_accepted": [
+    true
+   ]
+  },
+  {
+   "cell": "cell-04",
+   "budget": 2048,
+   "task_passed": true,
+   "output_tokens": 22371,
+   "reflection_calls": [
+    {
+     "done_reason": "length",
+     "eval_count": 2048
+    }
+   ],
+   "reflection_accepted": [
+    false
+   ]
+  }
+ ],
+ "action_interface": [
+  {
+   "cell": "cell-01",
+   "model": "glm-5.2",
+   "task": "biology",
+   "interface": "tool_calls",
+   "replicate": "2",
+   "completed": "True",
+   "measurements": "3",
+   "correct_predictions": "3",
+   "http": "4",
+   "elapsed_seconds": "36.84916070899635",
+   "interventions": "0",
+   "prompt_eval_count": "6602",
+   "eval_count": "1015",
+   "protocol_rejections": "0",
+   "model_stop_decisions": "1"
+  },
+  {
+   "cell": "cell-02",
+   "model": "glm-5.2",
+   "task": "biology",
+   "interface": "tool_calls",
+   "replicate": "1",
+   "completed": "True",
+   "measurements": "3",
+   "correct_predictions": "3",
+   "http": "4",
+   "elapsed_seconds": "37.66326045800088",
+   "interventions": "0",
+   "prompt_eval_count": "6481",
+   "eval_count": "1022",
+   "protocol_rejections": "0",
+   "model_stop_decisions": "1"
+  },
+  {
+   "cell": "cell-03",
+   "model": "nemotron-3-nano:30b",
+   "task": "biology",
+   "interface": "compact_json",
+   "replicate": "1",
+   "completed": "False",
+   "measurements": "2",
+   "correct_predictions": "2",
+   "http": "9",
+   "elapsed_seconds": "78.51792358300008",
+   "interventions": "0",
+   "prompt_eval_count": "22661",
+   "eval_count": "1087",
+   "protocol_rejections": "2",
+   "model_stop_decisions": "0"
+  },
+  {
+   "cell": "cell-04",
+   "model": "glm-5.3",
+   "task": "biology",
+   "interface": "compact_json",
+   "replicate": "1",
+   "completed": "False",
+   "measurements": "0",
+   "correct_predictions": "0",
+   "http": "9",
+   "elapsed_seconds": "278.3673958750005",
+   "interventions": "0",
+   "prompt_eval_count": "8888",
+   "eval_count": "38650",
+   "protocol_rejections": "8",
+   "model_stop_decisions": "0"
+  },
+  {
+   "cell": "cell-05",
+   "model": "glm-5.2",
+   "task": "biology",
+   "interface": "compact_json",
+   "replicate": "1",
+   "completed": "True",
+   "measurements": "3",
+   "correct_predictions": "2",
+   "http": "4",
+   "elapsed_seconds": "36.0143499170008",
+   "interventions": "0",
+   "prompt_eval_count": "6204",
+   "eval_count": "600",
+   "protocol_rejections": "0",
+   "model_stop_decisions": "1"
+  },
+  {
+   "cell": "cell-06",
+   "model": "glm-5.3",
+   "task": "biology",
+   "interface": "tool_calls",
+   "replicate": "1",
+   "completed": "True",
+   "measurements": "3",
+   "correct_predictions": "3",
+   "http": "4",
+   "elapsed_seconds": "46.69115004199557",
+   "interventions": "0",
+   "prompt_eval_count": "6711",
+   "eval_count": "5302",
+   "protocol_rejections": "0",
+   "model_stop_decisions": "1"
+  },
+  {
+   "cell": "cell-07",
+   "model": "glm-5.3",
+   "task": "biology",
+   "interface": "tool_calls",
+   "replicate": "2",
+   "completed": "True",
+   "measurements": "3",
+   "correct_predictions": "3",
+   "http": "4",
+   "elapsed_seconds": "66.39476495800045",
+   "interventions": "0",
+   "prompt_eval_count": "6558",
+   "eval_count": "8136",
+   "protocol_rejections": "0",
+   "model_stop_decisions": "1"
+  },
+  {
+   "cell": "cell-08",
+   "model": "glm-5.2",
+   "task": "biology",
+   "interface": "compact_json",
+   "replicate": "2",
+   "completed": "True",
+   "measurements": "3",
+   "correct_predictions": "2",
+   "http": "5",
+   "elapsed_seconds": "77.21716641600506",
+   "interventions": "0",
+   "prompt_eval_count": "7179",
+   "eval_count": "716",
+   "protocol_rejections": "1",
+   "model_stop_decisions": "1"
+  },
+  {
+   "cell": "cell-09",
+   "model": "nemotron-3-nano:30b",
+   "task": "biology",
+   "interface": "compact_json",
+   "replicate": "2",
+   "completed": "False",
+   "measurements": "3",
+   "correct_predictions": "3",
+   "http": "9",
+   "elapsed_seconds": "84.88202174999606",
+   "interventions": "0",
+   "prompt_eval_count": "26746",
+   "eval_count": "1014",
+   "protocol_rejections": "2",
+   "model_stop_decisions": "0"
+  },
+  {
+   "cell": "cell-10",
+   "model": "nemotron-3-nano:30b",
+   "task": "biology",
+   "interface": "tool_calls",
+   "replicate": "1",
+   "completed": "True",
+   "measurements": "3",
+   "correct_predictions": "3",
+   "http": "5",
+   "elapsed_seconds": "48.298297041001206",
+   "interventions": "0",
+   "prompt_eval_count": "10337",
+   "eval_count": "566",
+   "protocol_rejections": "0",
+   "model_stop_decisions": "2"
+  },
+  {
+   "cell": "cell-11",
+   "model": "nemotron-3-nano:30b",
+   "task": "biology",
+   "interface": "tool_calls",
+   "replicate": "2",
+   "completed": "False",
+   "measurements": "2",
+   "correct_predictions": "0",
+   "http": "9",
+   "elapsed_seconds": "80.71114920800028",
+   "interventions": "0",
+   "prompt_eval_count": "21439",
+   "eval_count": "1530",
+   "protocol_rejections": "0",
+   "model_stop_decisions": "5"
+  },
+  {
+   "cell": "cell-12",
+   "model": "glm-5.3",
+   "task": "biology",
+   "interface": "compact_json",
+   "replicate": "2",
+   "completed": "False",
+   "measurements": "0",
+   "correct_predictions": "0",
+   "http": "9",
+   "elapsed_seconds": "455.92582483400474",
+   "interventions": "0",
+   "prompt_eval_count": "8911",
+   "eval_count": "40778",
+   "protocol_rejections": "8",
+   "model_stop_decisions": "0"
+  }
+ ],
+ "failure_memory": [
+  {
+   "cell": "cell-01",
+   "model": "qwen3.5:397b",
+   "feedback": "baseline",
+   "replicate": "2",
+   "completed": "True",
+   "measurements": "3",
+   "correct_predictions": "3",
+   "elapsed_seconds": "36.55923949999851",
+   "interventions": "0",
+   "http": "4",
+   "input_tokens": "6951",
+   "output_tokens": "841",
+   "failed_tools": "0",
+   "repeated_failed_requests": "0",
+   "protocol_rejections": "0"
+  },
+  {
+   "cell": "cell-02",
+   "model": "qwen3.5:397b",
+   "feedback": "baseline",
+   "replicate": "1",
+   "completed": "True",
+   "measurements": "3",
+   "correct_predictions": "3",
+   "elapsed_seconds": "35.916056000001845",
+   "interventions": "0",
+   "http": "4",
+   "input_tokens": "6957",
+   "output_tokens": "967",
+   "failed_tools": "0",
+   "repeated_failed_requests": "0",
+   "protocol_rejections": "0"
+  },
+  {
+   "cell": "cell-03",
+   "model": "nemotron-3-nano:30b",
+   "feedback": "baseline",
+   "replicate": "1",
+   "completed": "False",
+   "measurements": "2",
+   "correct_predictions": "1",
+   "elapsed_seconds": "81.3313332079997",
+   "interventions": "0",
+   "http": "9",
+   "input_tokens": "19729",
+   "output_tokens": "1060",
+   "failed_tools": "3",
+   "repeated_failed_requests": "0",
+   "protocol_rejections": "0"
+  },
+  {
+   "cell": "cell-04",
+   "model": "nemotron-3-nano:30b",
+   "feedback": "persistent",
+   "replicate": "1",
+   "completed": "False",
+   "measurements": "1",
+   "correct_predictions": "0",
+   "elapsed_seconds": "79.71514983300585",
+   "interventions": "0",
+   "http": "9",
+   "input_tokens": "22535",
+   "output_tokens": "1076",
+   "failed_tools": "2",
+   "repeated_failed_requests": "1",
+   "protocol_rejections": "4"
+  },
+  {
+   "cell": "cell-05",
+   "model": "deepseek-v4-flash:0731",
+   "feedback": "persistent",
+   "replicate": "1",
+   "completed": "True",
+   "measurements": "3",
+   "correct_predictions": "2",
+   "elapsed_seconds": "34.3727149999977",
+   "interventions": "0",
+   "http": "4",
+   "input_tokens": "7153",
+   "output_tokens": "1178",
+   "failed_tools": "0",
+   "repeated_failed_requests": "0",
+   "protocol_rejections": "0"
+  },
+  {
+   "cell": "cell-06",
+   "model": "nemotron-3-nano:30b",
+   "feedback": "baseline",
+   "replicate": "2",
+   "completed": "False",
+   "measurements": "2",
+   "correct_predictions": "1",
+   "elapsed_seconds": "80.58607516600023",
+   "interventions": "0",
+   "http": "9",
+   "input_tokens": "16917",
+   "output_tokens": "996",
+   "failed_tools": "2",
+   "repeated_failed_requests": "1",
+   "protocol_rejections": "4"
+  },
+  {
+   "cell": "cell-07",
+   "model": "deepseek-v4-flash:0731",
+   "feedback": "baseline",
+   "replicate": "2",
+   "completed": "True",
+   "measurements": "3",
+   "correct_predictions": "2",
+   "elapsed_seconds": "33.90829887500149",
+   "interventions": "0",
+   "http": "4",
+   "input_tokens": "6952",
+   "output_tokens": "394",
+   "failed_tools": "0",
+   "repeated_failed_requests": "0",
+   "protocol_rejections": "0"
+  },
+  {
+   "cell": "cell-08",
+   "model": "qwen3.5:397b",
+   "feedback": "persistent",
+   "replicate": "1",
+   "completed": "True",
+   "measurements": "3",
+   "correct_predictions": "3",
+   "elapsed_seconds": "35.49708666700462",
+   "interventions": "0",
+   "http": "4",
+   "input_tokens": "7208",
+   "output_tokens": "753",
+   "failed_tools": "0",
+   "repeated_failed_requests": "0",
+   "protocol_rejections": "0"
+  },
+  {
+   "cell": "cell-09",
+   "model": "deepseek-v4-flash:0731",
+   "feedback": "persistent",
+   "replicate": "2",
+   "completed": "True",
+   "measurements": "3",
+   "correct_predictions": "2",
+   "elapsed_seconds": "41.32378508299735",
+   "interventions": "0",
+   "http": "4",
+   "input_tokens": "7216",
+   "output_tokens": "495",
+   "failed_tools": "0",
+   "repeated_failed_requests": "0",
+   "protocol_rejections": "0"
+  },
+  {
+   "cell": "cell-10",
+   "model": "qwen3.5:397b",
+   "feedback": "persistent",
+   "replicate": "2",
+   "completed": "True",
+   "measurements": "3",
+   "correct_predictions": "3",
+   "elapsed_seconds": "35.80849458400189",
+   "interventions": "0",
+   "http": "4",
+   "input_tokens": "7178",
+   "output_tokens": "1586",
+   "failed_tools": "0",
+   "repeated_failed_requests": "0",
+   "protocol_rejections": "0"
+  },
+  {
+   "cell": "cell-11",
+   "model": "deepseek-v4-flash:0731",
+   "feedback": "baseline",
+   "replicate": "1",
+   "completed": "True",
+   "measurements": "3",
+   "correct_predictions": "2",
+   "elapsed_seconds": "34.92047200000525",
+   "interventions": "0",
+   "http": "4",
+   "input_tokens": "6885",
+   "output_tokens": "955",
+   "failed_tools": "0",
+   "repeated_failed_requests": "0",
+   "protocol_rejections": "0"
+  },
+  {
+   "cell": "cell-12",
+   "model": "nemotron-3-nano:30b",
+   "feedback": "persistent",
+   "replicate": "2",
+   "completed": "False",
+   "measurements": "1",
+   "correct_predictions": "1",
+   "elapsed_seconds": "80.32050820800214",
+   "interventions": "0",
+   "http": "9",
+   "input_tokens": "23842",
+   "output_tokens": "1170",
+   "failed_tools": "3",
+   "repeated_failed_requests": "1",
+   "protocol_rejections": "3"
+  }
+ ],
+ "receipt_index": [
+  {
+   "case_id": "h2_curve",
+   "model_profile": "deepseek0731",
+   "memory_profile": "index_visible",
+   "replicate": 1,
+   "task_solved": true,
+   "prompt_tokens": 25434,
+   "generated_tokens": 4165
+  },
+  {
+   "case_id": "h2_curve",
+   "model_profile": "deepseek0731",
+   "memory_profile": "recent_only",
+   "replicate": 1,
+   "task_solved": true,
+   "prompt_tokens": 20403,
+   "generated_tokens": 4360
+  },
+  {
+   "case_id": "h2_curve",
+   "model_profile": "glm53flash",
+   "memory_profile": "index_visible",
+   "replicate": 1,
+   "task_solved": true,
+   "prompt_tokens": 24979,
+   "generated_tokens": 4267
+  },
+  {
+   "case_id": "h2_curve",
+   "model_profile": "glm53flash",
+   "memory_profile": "recent_only",
+   "replicate": 1,
+   "task_solved": true,
+   "prompt_tokens": 19719,
+   "generated_tokens": 5653
+  },
+  {
+   "case_id": "h2_curve",
+   "model_profile": "qwen35",
+   "memory_profile": "index_visible",
+   "replicate": 1,
+   "task_solved": true,
+   "prompt_tokens": 26600,
+   "generated_tokens": 4448
+  },
+  {
+   "case_id": "h2_curve",
+   "model_profile": "qwen35",
+   "memory_profile": "recent_only",
+   "replicate": 1,
+   "task_solved": true,
+   "prompt_tokens": 21073,
+   "generated_tokens": 4152
+  },
+  {
+   "case_id": "h2_curve",
+   "model_profile": "glm53flash",
+   "memory_profile": "recent_only",
+   "replicate": 2,
+   "task_solved": false,
+   "prompt_tokens": 19798,
+   "generated_tokens": 5070
+  },
+  {
+   "case_id": "h2_curve",
+   "model_profile": "glm53flash",
+   "memory_profile": "index_visible",
+   "replicate": 2,
+   "task_solved": true,
+   "prompt_tokens": 24833,
+   "generated_tokens": 4196
+  },
+  {
+   "case_id": "h2_curve",
+   "model_profile": "qwen35",
+   "memory_profile": "recent_only",
+   "replicate": 2,
+   "task_solved": true,
+   "prompt_tokens": 21130,
+   "generated_tokens": 4036
+  },
+  {
+   "case_id": "h2_curve",
+   "model_profile": "qwen35",
+   "memory_profile": "index_visible",
+   "replicate": 2,
+   "task_solved": true,
+   "prompt_tokens": 27017,
+   "generated_tokens": 3907
+  },
+  {
+   "case_id": "h2_curve",
+   "model_profile": "deepseek0731",
+   "memory_profile": "recent_only",
+   "replicate": 2,
+   "task_solved": false,
+   "prompt_tokens": 20300,
+   "generated_tokens": 4655
+  },
+  {
+   "case_id": "h2_curve",
+   "model_profile": "deepseek0731",
+   "memory_profile": "index_visible",
+   "replicate": 2,
+   "task_solved": true,
+   "prompt_tokens": 25632,
+   "generated_tokens": 4476
+  }
+ ],
+ "ten_agent_hour": [
+  {
+   "worker": "worker-01",
+   "model": "deepseek-v4.1-flash",
+   "focus": "certified",
+   "minutes": "60.04",
+   "cycles": "228",
+   "calls": "257",
+   "scientific_attempts": "139",
+   "verified_results": "119",
+   "unique_verified_requests": "98",
+   "tool_errors": "20",
+   "incomplete_responses": "1",
+   "stop_reason": "operator_signal_SIGTERM"
+  },
+  {
+   "worker": "worker-02",
+   "model": "deepseek-v4.1-flash",
+   "focus": "physics",
+   "minutes": "60.07",
+   "cycles": "232",
+   "calls": "261",
+   "scientific_attempts": "137",
+   "verified_results": "107",
+   "unique_verified_requests": "56",
+   "tool_errors": "30",
+   "incomplete_responses": "0",
+   "stop_reason": "operator_signal_SIGTERM"
+  },
+  {
+   "worker": "worker-03",
+   "model": "glm-5.3",
+   "focus": "certified",
+   "minutes": "17.41",
+   "cycles": "24",
+   "calls": "27",
+   "scientific_attempts": "9",
+   "verified_results": "9",
+   "unique_verified_requests": "9",
+   "tool_errors": "0",
+   "incomplete_responses": "15",
+   "stop_reason": "decision_failure_circuit_open"
+  },
+  {
+   "worker": "worker-04",
+   "model": "glm-5.3",
+   "focus": "physics",
+   "minutes": "14.37",
+   "cycles": "24",
+   "calls": "27",
+   "scientific_attempts": "4",
+   "verified_results": "4",
+   "unique_verified_requests": "4",
+   "tool_errors": "0",
+   "incomplete_responses": "10",
+   "stop_reason": "decision_failure_circuit_open"
+  },
+  {
+   "worker": "worker-05",
+   "model": "glm-5.3-flash",
+   "focus": "certified",
+   "minutes": "51.77",
+   "cycles": "44",
+   "calls": "51",
+   "scientific_attempts": "15",
+   "verified_results": "15",
+   "unique_verified_requests": "15",
+   "tool_errors": "0",
+   "incomplete_responses": "33",
+   "stop_reason": "decision_failure_circuit_open"
+  },
+  {
+   "worker": "worker-06",
+   "model": "glm-5.3-flash",
+   "focus": "physics",
+   "minutes": "43.43",
+   "cycles": "52",
+   "calls": "60",
+   "scientific_attempts": "22",
+   "verified_results": "22",
+   "unique_verified_requests": "22",
+   "tool_errors": "0",
+   "incomplete_responses": "30",
+   "stop_reason": "decision_failure_circuit_open"
+  },
+  {
+   "worker": "worker-07",
+   "model": "qwen3.5:397b",
+   "focus": "certified",
+   "minutes": "54.26",
+   "cycles": "182",
+   "calls": "205",
+   "scientific_attempts": "67",
+   "verified_results": "51",
+   "unique_verified_requests": "48",
+   "tool_errors": "16",
+   "incomplete_responses": "0",
+   "stop_reason": "decision_failure_circuit_open"
+  },
+  {
+   "worker": "worker-08",
+   "model": "qwen3.5:397b",
+   "focus": "physics",
+   "minutes": "47.91",
+   "cycles": "157",
+   "calls": "178",
+   "scientific_attempts": "114",
+   "verified_results": "107",
+   "unique_verified_requests": "93",
+   "tool_errors": "7",
+   "incomplete_responses": "0",
+   "stop_reason": "decision_failure_circuit_open"
+  },
+  {
+   "worker": "worker-09",
+   "model": "deepseek-v4-pro:0813",
+   "focus": "certified",
+   "minutes": "60.02",
+   "cycles": "211",
+   "calls": "238",
+   "scientific_attempts": "123",
+   "verified_results": "100",
+   "unique_verified_requests": "91",
+   "tool_errors": "23",
+   "incomplete_responses": "0",
+   "stop_reason": "operator_signal_SIGTERM"
+  },
+  {
+   "worker": "worker-10",
+   "model": "deepseek-v4-pro:0813",
+   "focus": "physics",
+   "minutes": "59.96",
+   "cycles": "207",
+   "calls": "233",
+   "scientific_attempts": "119",
+   "verified_results": "93",
+   "unique_verified_requests": "56",
+   "tool_errors": "26",
+   "incomplete_responses": "1",
+   "stop_reason": "operator_signal_SIGTERM"
+  }
+ ],
+ "architecture_portfolio": {
+  "sessions": [
+   {
+    "session": "efficient_literature-2",
+    "selected_test": 0.8666666666666666,
+    "random_control_test": 0.8559999999999999,
+    "cnn_test": 0.8715,
+    "selected_parameters": 64338,
+    "cnn_parameters": 67306
+   },
+   {
+    "session": "fixed_best_literature-1",
+    "selected_test": 0.8673333333333333,
+    "random_control_test": 0.851,
+    "cnn_test": 0.8715,
+    "selected_parameters": 65866,
+    "cnn_parameters": 67306
+   },
+   {
+    "session": "fixed_best_literature-2",
+    "selected_test": 0.8666666666666667,
+    "random_control_test": 0.8666666666666667,
+    "cnn_test": 0.8715,
+    "selected_parameters": 81562,
+    "cnn_parameters": 67306
+   },
+   {
+    "session": "fixed_seed_literature-1",
+    "selected_test": 0.871,
+    "random_control_test": 0.8648333333333333,
+    "cnn_test": 0.8715,
+    "selected_parameters": 45770,
+    "cnn_parameters": 67306
+   },
+   {
+    "session": "fixed_seed_literature-2",
+    "selected_test": 0.8786666666666666,
+    "random_control_test": 0.8691666666666666,
+    "cnn_test": 0.8715,
+    "selected_parameters": 117578,
+    "cnn_parameters": 67306
+   },
+   {
+    "session": "open_literature-1",
+    "selected_test": 0.8623333333333334,
+    "random_control_test": 0.8608333333333333,
+    "cnn_test": 0.8715,
+    "selected_parameters": 65946,
+    "cnn_parameters": 67306
+   },
+   {
+    "session": "open_literature-2",
+    "selected_test": 0.8801666666666667,
+    "random_control_test": 0.8533333333333334,
+    "cnn_test": 0.8715,
+    "selected_parameters": 139738,
+    "cnn_parameters": 67306
+   },
+   {
+    "session": "open_no_literature-1",
+    "selected_test": 0.8681666666666668,
+    "random_control_test": 0.8608333333333333,
+    "cnn_test": 0.8715,
+    "selected_parameters": 124714,
+    "cnn_parameters": 67306
+   },
+   {
+    "session": "open_no_literature-2",
+    "selected_test": 0.8620000000000001,
+    "random_control_test": 0.8533333333333334,
+    "cnn_test": 0.8715,
+    "selected_parameters": 55354,
+    "cnn_parameters": 67306
+   }
+  ],
+  "incomplete": [
+   "efficient_literature-1"
+  ]
+ }
+}

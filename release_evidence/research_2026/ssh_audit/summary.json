@@ -1,0 +1,38 @@
+{
+  "records": 1008,
+  "certificates": 12,
+  "design_notes": {
+    "unit": "evaluation; not an independent physical sample",
+    "clean_evaluations": 112,
+    "distinct_clean_parameter_cases": 56,
+    "repeated_clean_evaluations": 56,
+    "random_pairing": "orientations share random vectors within namespace and parameter case"
+  },
+  "ipr_solver_spread_definition": "(max successful individual IPR - min successful individual IPR) / min successful projector IPR",
+  "large_ipr_solver_spread_gt_10pct": 79,
+  "max_ipr_solver_spread_relative": 0.9999999999999967,
+  "max_projector_solver_spread_relative": 2.2629622784787887e-13,
+  "solver_failures": {
+    "numpy_eigh": 0,
+    "stebz": 0,
+    "stemr": 19
+  },
+  "max_eigenpair_residual": 1.0413054102452982e-13,
+  "by_namespace": {
+    "amy-ssh-numerical-v1-primary": {
+      "records": 504,
+      "large_ipr_solver_spread_gt_10pct": 40
+    },
+    "amy-ssh-numerical-v1-replication": {
+      "records": 504,
+      "large_ipr_solver_spread_gt_10pct": 39
+    }
+  },
+  "claim_status": "reproduced_numerical_failure_mode_and_exact_certificate; scientific_novelty_not_established",
+  "exploratory_consistency_checks": {
+    "rows_any_ipr_excess_gt_10pct": 119,
+    "rows_all_successful_solvers_ipr_excess_gt_10pct": 88,
+    "rows_low_solver_spread_but_all_have_ipr_excess_gt_10pct": 40,
+    "note": "Post-hoc descriptive counts; solver agreement is not a correctness certificate."
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "status": "prospective_extension_after_pilot",
+  "date": "2026-09-06",
+  "pilot_seen": "clean delta=0.2 lengths 40..240: solver-dependent individual IPR below numerical gap resolution",
+  "questions": [
+    "Does the legacy frontier IPR depend on eigensolver near unresolved chiral doublets while projector-density IPR remains invariant?",
+    "Can exact rational Collatz-Wielandt bounds certify finite chiral-chain gaps below double precision resolution?"
+  ],
+  "grid": {
+    "lengths": [
+      20,
+      40,
+      80,
+      120,
+      160,
+      200,
+      240
+    ],
+    "deltas": [
+      0.05,
+      0.1,
+      0.2,
+      0.4
+    ],
+    "strengths": [
+      0.0,
+      0.4
+    ],
+    "orientations": [
+      "topological",
+      "trivial"
+    ],
+    "namespaces": [
+      "amy-ssh-numerical-v1-primary",
+      "amy-ssh-numerical-v1-replication"
+    ],
+    "realizations_nonzero": 8
+  },
+  "methods": [
+    "numpy.linalg.eigh",
+    "scipy.linalg.eigh_tridiagonal stebz",
+    "projector diagonal participation",
+    "exact rational inverse bidiagonal Perron bounds"
+  ],
+  "no_threshold_retuning": true,
+  "claim_boundary": "Numerical methods audit and new AMY capability; novelty unestablished. Existing frozen July results remain unchanged. Projector participation is a subspace observable, not topological ground truth. No new phase/material claim."
+}

@@ -1,0 +1,14 @@
+{
+ "scope": "Roots recorded outside each run (campaign manifest, audit or worker table) before this export.",
+ "roots": {
+  "covering_array_112x17_found": "71b9729cc8ada650fc8e8fd475c88e889ed5653dd4fa2307dd052a1d58bdc12e",
+  "covering_array_120_found": "357ad7919b460e0527faa4dd65905d5a3ea148e56b4ad14e1ec1011cff279843",
+  "covering_array_55_found": "12aa21c462f1076f5f259b60601eadfb33fe2ce48be8c2260a29cdd8932b9005",
+  "covering_array_replicate_without_idea": "b29e949b820cbe4ba5b04962f2e9d95802980475c602aadac07192502913a966",
+  "quantum_codes_exclusions": "fd2e25d58f29501a4ccaf985cb87a7a6394fb54553b41594ab5c6a220ed08e32",
+  "reflection_guard_new_rule": "aa57c2680acc909ed9bd1cd41acdc903d5ce36237c6d14b6e588b74b063a9479",
+  "reflection_guard_old_rule": "d8ff8f804b3339b0ba561398567db169392ccaf5e17188a54b5ee584ce21d285",
+  "stalled_worker_glm": "35128e4596c7f7363fdd1aaf49bfe9a10f3969cc97c4af8f3c2337bf0d2b67e0",
+  "ten_agent_hour_worker": "de3cf9ee56fc17b5e3e5a2516d0984e744e91ca76efc762199556a2064da788c"
+ }
+}

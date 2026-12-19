@@ -1,0 +1,76 @@
+{
+  "passed": true,
+  "AMY_authored": false,
+  "nanoda_verified": true,
+  "comparator_library_verified": true,
+  "lean_export_replay_verified": true,
+  "landrun_isolation_verified": false,
+  "global_goal_complete": false,
+  "experimental_exporter_used": false,
+  "changed_sources": [],
+  "status": "finished",
+  "stages": {
+    "solution-export-03": {
+      "status": "finished",
+      "returncode": 0,
+      "stop_reason": null,
+      "elapsed_seconds": 3838.1176798340002,
+      "stdout_sha256": "429d30a8d9110faeb84ae0919b5d1b074f3ceea236254eda104f2007262e492f",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 1071397994,
+      "AMY_authored": false
+    },
+    "adversarial-controls-05": {
+      "status": "finished",
+      "returncode": 0,
+      "stop_reason": null,
+      "elapsed_seconds": 90.72080079199986,
+      "stdout_sha256": "5b2e5ac963e1959c4478021dd1ac10817bf1dbb4650552daebb1335c8c98400f",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 29,
+      "AMY_authored": false
+    },
+    "nanoda-check-03": {
+      "status": "finished",
+      "returncode": 0,
+      "stop_reason": null,
+      "elapsed_seconds": 96.61179533299946,
+      "stdout_sha256": "7b8d0f11c29f3ae549044c880204c73a4c99fe6216b607ca4f98dbeeb91a15a5",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 269,
+      "AMY_authored": false
+    },
+    "challenge-build-03": {
+      "status": "finished",
+      "returncode": 0,
+      "stop_reason": null,
+      "elapsed_seconds": 671.0396255000014,
+      "stdout_sha256": "c2fd5b9d9345918a7c27ab4b8e27ac1c090b6d96a9b6adf67066f509bf1bf647",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 265,
+      "AMY_authored": false
+    },
+    "challenge-export-03": {
+      "status": "finished",
+      "returncode": 0,
+      "stop_reason": null,
+      "elapsed_seconds": 1000.7613354999994,
+      "stdout_sha256": "94ae09acf79f521fa01a0bdc5ec13d4b714e8e1cf54dfbc565584882fb0460da",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 177957839,
+      "AMY_authored": false
+    },
+    "comparator-replay-03": {
+      "status": "finished",
+      "returncode": 0,
+      "stop_reason": null,
+      "elapsed_seconds": 312.0198007500003,
+      "stdout_sha256": "f4f30cb18a8048d9f0183de1615320f64476a8a9770555f967563c5bb6c7409f",
+      "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "stdout_bytes": 382,
+      "AMY_authored": false
+    }
+  },
+  "finished_utc": "2026-09-09T17:01:53.400120+00:00",
+  "scope": "Pinned local export data: nanoda type checking, Comparator definition/statement and axiom comparison, and Lean kernel replay. No Landrun isolation or Clay acceptance claim."
+}
