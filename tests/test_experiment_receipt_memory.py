@@ -1,5 +1,6 @@
 """Aging receipts and repeated model claims must not become unsupported facts."""
 import copy
+import hashlib
 import json
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -15,9 +16,9 @@ from memory.semantic import SemanticMemory
 
 def result(n, verified=True, bound=True):
     return {"experiment_id": f"actual-{n}", "tool_name": "h2_rhf_certificate",
-            "result": f"raw-{n}", "assessment": {
+            "result": f"raw-{n}", "success": True, "assessment": {"usable": True,
                 "certificate_verified": verified, "input_bound": bound,
-                "verified_summary": {"energy_hartree": -1.2 + n/100,
+                "verified_summary": {"raw_output_sha256": hashlib.sha256(f"raw-{n}".encode()).hexdigest(), "energy_hartree": -1.2 + n/100,
                                      "scope": "numerical model only"}}}
 
 

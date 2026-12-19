@@ -237,6 +237,8 @@ async def test_heartbeat_stop_closes_and_releases_atlas_tools():
 
     tools = _ClosableTools()
     heartbeat = Heartbeat.__new__(Heartbeat)
+    heartbeat._stop_cleanup_lock = asyncio.Lock()
+    heartbeat._operator_stop_callback = None
     heartbeat.ctx = SimpleNamespace(cycle_number=3)
     heartbeat._running = True
     heartbeat._atlas_tools = tools

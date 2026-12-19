@@ -267,6 +267,8 @@ async def test_search_literature_records_recent_query():
             self.kwargs = kwargs
 
     hb = Heartbeat.__new__(Heartbeat)
+    hb.config = {}
+    hb._literature_search_count = 0
     hb._atlas_tools = FakeAtlas()
     hb._recent_queries = []
     hb.world_model = None

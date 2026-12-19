@@ -45,6 +45,7 @@ async def test_heartbeat_scientific_tool_execution_records_real_provenance(monke
     heartbeat._experiment_receipts = heartbeat._receipt_store.index
     heartbeat._atlas_tools = FakeAtlasTools()
     heartbeat._tool_results_history = []
+    heartbeat._consecutive_tool_failures = {}
     heartbeat.episodic_memory = FakeMemory()
     heartbeat.world_model = FakeWorldModel()
 
