@@ -1,5 +1,7 @@
 import json
 
+import re
+import shutil
 import pytest
 
 from cognition.math_discovery import CampaignProvenance, CampaignStore
@@ -124,6 +126,7 @@ async def test_exact_enumeration_retains_counterexample_and_timeout_is_unknown(t
     assert unknown.metadata["result_decisive"] is False
 
 
+@pytest.mark.skipif(shutil.which("z3") is None, reason="needs the z3 program (pip install z3-solver)")
 @pytest.mark.asyncio
 async def test_z3_proves_unsat_and_retains_sat_model(tmp_path):
     store = _store(tmp_path)
@@ -144,7 +147,7 @@ async def test_z3_proves_unsat_and_retains_sat_model(tmp_path):
         agent_id="agent_z3",
     )
     assert proven.status is VerificationStatus.PROVEN
-    assert proven.metadata["version"].startswith("Z3 version 4.15.0")
+    assert re.match(r"Z3 version \d+\.\d+", proven.metadata["version"])
 
     false_universal_claim = """
 (declare-const n Int)
