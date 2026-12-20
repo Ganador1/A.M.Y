@@ -4,9 +4,9 @@ To look at finished sessions before installing anything, see [Inside a run](docs
 
 **A.M.Y — Autonomous Mind Yield** is an experimental research agent. Given a mission, it cycles through reasoning, tool use, memory and review to decide what to investigate next. **AMY** coordinates the work; **Atlas** supplies scientific tools. The [main README](README.md) explains the architecture, agent roles and research scope.
 
-This guide covers the public **1.1.0rc1** source branch. You can start by checking the included results offline, or configure a model and scientific tools for a new mission.
+This guide covers the public **1.3.0** source branch. You can start by checking the included results offline, or configure a model and scientific tools for a new mission.
 
-**Version 1.1.0rc1 — release candidate.**
+**Version 1.3.0.**
 
 ## Get the public source
 

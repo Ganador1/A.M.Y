@@ -37,5 +37,5 @@ jobs:
       - name: Build runtime packages
         run: |
           python -m build
-          python scripts/release/normalize_archive_metadata.py dist/amy-1.1.0rc1.tar.gz
+          python scripts/release/normalize_archive_metadata.py dist/amy-1.3.0.tar.gz
           python scripts/release/check_release.py --dist dist/

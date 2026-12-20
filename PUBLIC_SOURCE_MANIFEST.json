@@ -18,12 +18,17 @@
     },
     {
       "path": ".github/workflows/public-candidate.yml",
-      "sha256": "cd318f138fba7fbb7c72e5a0ef8d14f9b7f539c4c920ca367eee760825813a70",
+      "sha256": "b0b2594e5e9e7db3a25c2d708bcfcbcf6d2552a16b1df856f71373ff4abc4938",
       "privacy_substitutions": {}
     },
     {
       "path": ".github/workflows/release-hygiene.yml",
       "sha256": "f0743d895b7cb5c2dce420e65f7812b1edd80f1042db13542c6bbc245388b034",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": ".github/workflows/scorecard.yml",
+      "sha256": "af26b793252a90a6f62d5a599346c364f80bcbfaa08d17c2e0ed6edd6f058dbf",
       "privacy_substitutions": {}
     },
     {
@@ -38,12 +43,12 @@
     },
     {
       "path": "CHANGELOG.md",
-      "sha256": "1552d46a53fc106e48d7793353342b1411bbc07033b925991e40747f7f5c34ca",
+      "sha256": "3a17e3a291c67dca3117c952540df9de9049e16b96d46cf9c0f8bf9249b3ebcf",
       "privacy_substitutions": {}
     },
     {
       "path": "CITATION.cff",
-      "sha256": "8638a3620fec4493ae098aeef639ddc84a3ea3090ad8b38de780cf68a02a85f5",
+      "sha256": "b615fa59f83fd993ed4dd6aa58414c7a8b90faaad75e48bb0246823d1f2ba856",
       "privacy_substitutions": {}
     },
     {
@@ -68,12 +73,12 @@
     },
     {
       "path": "README.md",
-      "sha256": "a3b290a43fb454960a971df9f3ad992fad96add555d7c4392e1ad010e97547e6",
+      "sha256": "d1a5580e7b3bde9f7b06d2419c5f989b2b1e1fd02035e558e0efab7e132bc294",
       "privacy_substitutions": {}
     },
     {
       "path": "README_PUBLIC.md",
-      "sha256": "3d6e78a858e9f7266baf369d7c917901ecfd07689b5c9e7fc8b2b0f66f016d46",
+      "sha256": "a2ad816c9ce25a1740ce03a68fec2dd0c9ad4e6185c9cd49b83a4bd58a8922ef",
       "privacy_substitutions": {}
     },
     {
@@ -98,7 +103,7 @@
     },
     {
       "path": "amy.py",
-      "sha256": "7f6f9d79794c968b9616068cf2d1d1386c60a7718f4ff8f5f5fe20ae9dea34fc",
+      "sha256": "76e9100fe60305f0748d2e56d77b91ccfab3f2de1b35068b89f96f2f307eae3b",
       "privacy_substitutions": {}
     },
     {
@@ -3040,7 +3045,7 @@
     },
     {
       "path": "atlas/app/extended_science_tools.py",
-      "sha256": "72d4593397af2dc8b66b2efade88a8bcce4cbd3d901ba2d26858c0b6ade770cf",
+      "sha256": "69a7f5869b524f18b57ac59f21c31051a447a9064da9a17e4bfa0e260c344f99",
       "privacy_substitutions": {}
     },
     {
@@ -12353,7 +12358,7 @@
     },
     {
       "path": "core/ollama_client.py",
-      "sha256": "d59dc4fdad89870fa3732db4abc539870be6cf94220f76f6b668710470470de1",
+      "sha256": "458f1075b964cd66728661abbfacb71a0411faaa7b97197546ec3b73fe3ccae3",
       "privacy_substitutions": {}
     },
     {
@@ -12503,12 +12508,17 @@
     },
     {
       "path": "docs/TESTING.md",
-      "sha256": "4bf7ae9218247a00b49a5abc835d7d22334893b24c36331f123f66dd72550a3b",
+      "sha256": "18850ca2feaffcedb7da028dc6d52eede7e18189ab99118b45b2c06b08100d28",
       "privacy_substitutions": {}
     },
     {
       "path": "docs/en/TRANSLATION_MANIFEST.json",
       "sha256": "16924e37e949205bc28de415bf077e54de3c7fd0a620243b472813f3863f8f91",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/ANALISIS_PROYECTO.md",
+      "sha256": "b45a5b68d4f250fc7fe69538cba0df56619bb80ebd2f97370c91b7f0d3d10338",
       "privacy_substitutions": {}
     },
     {
@@ -12564,6 +12574,71 @@
     {
       "path": "docs/en/atlas/app/domains/physics/quantum/README.md",
       "sha256": "b665aee3014591469d022ad17ec24403b88359465c0d6ddb98f85ed0c077ced8",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/ENV_SETUP_GUIDE.md",
+      "sha256": "49f48591ef6af5e64921a2de6a913ab2acab3c2a1027d0d32114d9ff70ce5a44",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/HUGGINGFACE_MULTIAGENT_GUIDE.md",
+      "sha256": "1670eb267cded1d0e0c00c9efb17b19b703a3009c1a44749d8b5e3a0802b6a92",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/MODELS_SELECTION_GUIDE.md",
+      "sha256": "1bb87258222eb8bbb5b27c731cc3a496cfc4a344f55abd6910362c21f53dae2f",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/QUICKSTART_HUGGINGFACE.md",
+      "sha256": "8d9dd8bba8812de5650bb05974e9c5b9bc296771c18a3b03c2f7279db11d798d",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/QUICK_START_ENHANCED_LLM.md",
+      "sha256": "73f8f9159f6aa4b9ee396815b42a7ed58164bbee006302ce6642a24cffcadfe4",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/SPECIALIZED_MODELS_GUIDE.md",
+      "sha256": "6c842ebd10aefac40a288f454130b68ae76fdf9ef68dc5605c8f2009875dad50",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/analysis/AUTONOMOUS_SYSTEM_ANALYSIS_2025_10_02.md",
+      "sha256": "6d437cb4f39fc828dd4c4392145f24bbfa6cbf22b76f21913e3c3f6f04a9acc4",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/analysis/COMPREHENSIVE_PROJECT_ANALYSIS_2025.md",
+      "sha256": "c67dc1c84173f6402c306b1286e36f8cbcffe4a2cbc4ed061b7a8845346c4c29",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/analysis/DEEP_ANALYSIS_REPORT.md",
+      "sha256": "fdb03b5bb6c60e0135462174ba1946f5c61b442a4dead84547da0f11c00a3ead",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/analysis/DEEP_ANALYSIS_SUPPLEMENT.md",
+      "sha256": "2e569d69b7eca5dce99386a72cb67691f5a1f83a2825c307d19e71d244850ab8",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/analysis/METRICS_DASHBOARD.md",
+      "sha256": "b30308b10cad77967cba2bab017816bb11a48e7caeb7abbe74c5698886b18ab8",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/analysis/PROGRESS_REPORT_2025_09_30.md",
+      "sha256": "62070deda50af8b72f9f96db5fbfc5c75896b2442c546a67127ba370c78b627a",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/analysis/VERIFICATION_REPORT.md",
+      "sha256": "c2f66e3c5fee92027c8e1eccb983f5cf386a34c332cba39bc83de01578bbb30d",
       "privacy_substitutions": {}
     },
     {
@@ -12637,8 +12712,103 @@
       "privacy_substitutions": {}
     },
     {
+      "path": "docs/en/atlas/docs/guides/ADVANCED_SYMPY_OPERATIONS_STUB.md",
+      "sha256": "d883654b44c0fb71a8a1544c1254d048568535b89f601bf56d2ff4caa9d064b6",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/guides/AUTONOMOUS_HYPOTHESIS_GENERATION_ANALYSIS.md",
+      "sha256": "4c302580aa400f53f8a3011489168bc294b2c2a86c46c9cc5c2031a2d28472ad",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/guides/AXIOM_ENHANCEMENT_ROADMAP.md",
+      "sha256": "cbe165cf9a5e319f982851d003c3705a6fa2d471174a53f9d9dcaa3cefc01e77",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/guides/AXIOM_IMPROVEMENTS_CONSOLIDATED.md",
+      "sha256": "08dcc3eb58c0c4ed853bbbfb03d3d61672d80a1247f72bee7e812a5a584391cf",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/guides/AXIOM_META_4.1_RESUMEN_FINAL.md",
+      "sha256": "b8fcabdddc83229d47059bfc48282404b637d3a6b6ff13a77bcf2f034e5668bd",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/guides/AXIOM_META_41_FINAL_STATUS.md",
+      "sha256": "8b6fade6710097a3d7c4b32fa61eb7ccca2e22f755549b3ecf25959d5de99bb5",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/guides/AXIOM_PLUS_ULTRA_ROADMAP.md",
+      "sha256": "26b0abc80e4015cf2b41985c842e10e825351ff38fcf75f5602096d695d3d671",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/guides/AXIOM_ROADMAP_COMPREHENSIVE.md",
+      "sha256": "d21586ddf9f9b1714e6d91715e75f2ff75e2808d694547b7f9ce4d063b4ce0ad",
+      "privacy_substitutions": {}
+    },
+    {
       "path": "docs/en/atlas/docs/guides/AXIOM_SERVICES_USAGE_GUIDE.md",
       "sha256": "31d4ba938583286de6070f3e135817e4321e42e8f92bdf51b599571f456461f6",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/guides/BLOCKCHAIN_VALIDATION_GUIDE.md",
+      "sha256": "46e0a7c2091cb8571a9999e286505f85ebb70cc0e2fa8fceac40e4d86e171f94",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/guides/CHANGELOG.md",
+      "sha256": "207edd56b6379fa107733d0af401b0fe2709fff57c1c6f0723bd8394850e2e20",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/guides/CHANGELOG_AUTONOMOUS.md",
+      "sha256": "3d97568c97940a6bff30293d9adfb522b6c6ef18894b7c5f6cf96af996862789",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/guides/CODE_DOCUMENTATION_COVERAGE.md",
+      "sha256": "803b0f52451a5373f141eb5344dd44538465775cabff4205da4949234a36ffba",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/guides/CONFIDENCE_FILTER_DOCUMENTATION.md",
+      "sha256": "9d3828879538b332c7b24172bd41c5f9b17b43d2f7f39d189b9d45c5fd69695d",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/guides/CONTRIBUTING.md",
+      "sha256": "ae5d1c9577948d69404db37d8b486b88e5d54e297b6d47fb5f5c4c66ef358598",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/guides/DATASET_EXPANSION_ROADMAP.md",
+      "sha256": "960b3011352dc5496eefd413c8ab8fea47a7a4acb2006b680cd9316fbdbb2b3e",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/guides/DOCKER_USAGE.md",
+      "sha256": "69c09b745850725d1a4e5a144c901dc5ac143de6054aa48431c86a0bfaa4fd76",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/guides/DOCS_CURATION_GUIDE.md",
+      "sha256": "e6920a4f26389c7d82158eb3261972f21aa91920278118a92d244e00b2c5b99b",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/guides/DOCS_DVC_E2E.md",
+      "sha256": "a9cdfd5fadef06890219d86758de15c9395bbe09e3cbdad23ebbd91c9717bb21",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/guides/ENHANCED_HYPOTHESIS_WORKFLOW_DOCUMENTATION.md",
+      "sha256": "688514ea1fc619b9335f84917d5cb2ad2639eee8ece37f64d592a51b7ea8e645",
       "privacy_substitutions": {}
     },
     {
@@ -12657,8 +12827,28 @@
       "privacy_substitutions": {}
     },
     {
+      "path": "docs/en/atlas/docs/guides/LOW_AGENT_CONTRIBUTING.md",
+      "sha256": "d715968bf6762c6828b84252456382a743a610c7573dce3ca09c9d4cf6e0d917",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/guides/MASTER_DOCUMENTATION_INDEX.md",
+      "sha256": "7b56579a8a31b325c4a2c860cabfddd365767b1de5b671861d9b2e5d3e3c5b2a",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/guides/MISSION_ACCOMPLISHED_VALIDATION.md",
+      "sha256": "135feac7ac38c57a1fd63235d5c4f642ba758a8b2642ab0759e592ffc6788fe6",
+      "privacy_substitutions": {}
+    },
+    {
       "path": "docs/en/atlas/docs/guides/MONITORING_OBSERVABILITY_GUIDE.md",
       "sha256": "7a27180cc530cdb26ebbafe496955d9a6816d8142000c4645d35f53588dfb5d4",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/guides/MULTI_MODEL_EXECUTIVE_SUMMARY.md",
+      "sha256": "483ff6d2cb56730ee081952a7cbc389b5eab3e1f59887ca970bdf2c253a8b1b5",
       "privacy_substitutions": {}
     },
     {
@@ -12667,8 +12857,38 @@
       "privacy_substitutions": {}
     },
     {
+      "path": "docs/en/atlas/docs/guides/PLAUSIBILITY_SCHEDULER_UPDATE.md",
+      "sha256": "f58ae796e94fd95363fbd3df9f403893197642a8dfbaa94ce744df362288ecc3",
+      "privacy_substitutions": {}
+    },
+    {
       "path": "docs/en/atlas/docs/guides/PROMPT_POLICY_README.md",
       "sha256": "83c371e35d0ad90704ec17c4513788cb87124d6fc5968be86ba699eb932be14f",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/guides/PUBLICATION_SYSTEM_COMPLETE.md",
+      "sha256": "af1981b2855060469b2f3694a8a7f58c679499573c7423113be883f338335650",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/guides/README.md",
+      "sha256": "17962cb1f7da7fb61a4ebdc6c1ad5d1d5820ef9b8aa0aacdad0274bab81e46b1",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/guides/README_DEMOS.md",
+      "sha256": "84da9bfdb0451a13545de25c0fa1d4fe494cbd5533b9e48819b4a50ec0fd98da",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/guides/README_IMPROVED.md",
+      "sha256": "bc75a615815d69b94b53924dc04d23293d893c8e0a498cc7272a0b9e19777784",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/guides/README_MEDICAL_IMAGING.md",
+      "sha256": "97558a79c6faea4fd7bcebf31533c2e80b1acc701bc13c430e52604b2778377a",
       "privacy_substitutions": {}
     },
     {
@@ -12677,8 +12897,203 @@
       "privacy_substitutions": {}
     },
     {
+      "path": "docs/en/atlas/docs/guides/SECURITY.md",
+      "sha256": "0dd804d197994005ad66b1b359ff049b67cca69d4a9aa7c7ee9f10f60ec6fd86",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/guides/TASK_18_KNOWLEDGE_GRAPH_COMPLETE.md",
+      "sha256": "d0c223de9da2ee338df878e79a28fe1296b3cfed30afb266204a34ab0fddc450",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/guides/advanced_axiom_integration.md",
+      "sha256": "02c123cc96e27c31acdbf05c2b99be12274006745bed5cced7128538127bce03",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/guides/axiom_autonomous_integration_strategy.md",
+      "sha256": "bbcf106636ece9f96e8fbe84b0fe4c0e7e86a250c3d121640fdfe703c67672cf",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/guides/axiom_validation_plan.md",
+      "sha256": "4ab5d450aa7103e372020ff12a5cdca95a9d7310fb26125c195922471de3eebb",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/guides/compass_artifact_wf-f469fda7-dea4-4401-9091-485c54399f4e_text_markdown.md",
+      "sha256": "da9f086b8975c4fa3a302c91ada2ecac326659616105912d7036ea55891ddc11",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/guides/desarrollo_contribucion.md",
+      "sha256": "a2321233384e3ceffd97fc4c072503df8fc93b3174bf8d31185d0ddb32ba9e61",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/guides/immediate_deployment_guide.md",
+      "sha256": "6ab3ef082e0314f6bcb3d6cb5d513147e7c4c74261bdd128271cf555ba25bced",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/guides/immediate_deployment_guide1.md",
+      "sha256": "5e87b38bc564392778cb3f6cb06f4178ed4d9f2aadf7f6d3fe5d81e3caaaebed",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/guides/raodmap gpt5midhigh.md",
+      "sha256": "360b079106f2091dff7baf0c8d62380d15588e725287a7cd6e3296d4f0458521",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/guides/users/CONTRIBUTOR_GUIDE.md",
+      "sha256": "226f75f79e365d9661bd2e3a1bbd51f35941b9010f0539010ed0c87a050a30a9",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/guides/users/DATA_SCIENTIST_GUIDE.md",
+      "sha256": "5b3b8a308af1432aac5acfaae7a2c429551d68c11c1d95928eed207941d5487f",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/guides/users/DEVOPS_GUIDE.md",
+      "sha256": "1a799ed5982d469095e8eec8ed3bf1dbb0d18168e0f9e5c19f42ad8860ee6c08",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/guides/users/RESEARCHER_GUIDE.md",
+      "sha256": "f79dc9ca29bdeb38bfa05f3f1439dd5871839be6d76f8dfe6a3a80fd926f9948",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/maintenance/CORRECTIONS_APPLIED_2025_10_02.md",
+      "sha256": "e55f6b9d7080f284f75cb33a51fb895a3c3d26d482b4c71ae8e2973a36166c8a",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/maintenance/CRITICAL_ISSUES_RESOLUTION_2025_10_02.md",
+      "sha256": "8c23c76e05787d0d83761d04a9a0fbb2435083d6e8ef46f14b8a7a6407d122d3",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/maintenance/PROJECT_HEALTH_REPORT_2025_10_02.md",
+      "sha256": "ef91cd631707d71dc93b72ae9d9619340f4238297e1b3e3082365a15ea8ab21a",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/maintenance/SESSION_SUMMARY_2025_10_02.md",
+      "sha256": "2dbe69b49576a0ed6110b2c4281e9db7c4b03cf75b27b34dace957b5937e254f",
+      "privacy_substitutions": {}
+    },
+    {
       "path": "docs/en/atlas/docs/router_registry.md",
       "sha256": "8de958e9cd0e02872d45275d6a2dafd0d8a0c1a3911f43ed35e6896774d212b5",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/scientific/archive/MATHEMATICS_USAGE_GUIDE.md",
+      "sha256": "60d9409b05cac81b1df10e240f136cead8054da3f261e235b5eca36a2fe313e4",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/scientific/archive/spanish/CROSS_VALIDATION_MATRIX_PLAN.md",
+      "sha256": "6c056022539de2ab2551f5ba2f2b2dad906f0e709bed14c2d4703c089efe2174",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/scientific/archive/spanish/KNOWLEDGE_GRAPH_BOOTSTRAP.md",
+      "sha256": "afb380cd1ca23a9f6f770a87950b855759079117afe4b5791e483e1b202db810",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/scientific/archive/spanish/LITERATURE_INTEGRATION.md",
+      "sha256": "cdd6f1182d555e8338563be7d6b9b3f40d76064911196896f7dfe1f009e4cfd0",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/scientific/archive/spanish/MATHEMATICS_DOMAIN_DOCUMENTATION.md",
+      "sha256": "33d4d9f64e64947d5714722e3a1dc43cc176fce1f44ff2e35ecc073603704c2f",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/scientific/archive/spanish/MATHEMATICS_EVOLUTION_ROADMAP.md",
+      "sha256": "3b44f64234132bc350f5893cdf32eb8775599c810d700152c37e9708aa567b27",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/scientific/archive/spanish/MATHEMATICS_EXAMPLES_AND_TESTS.md",
+      "sha256": "b6d40bf8006cd8a6caf9b418bf35efe0604d2c81ad560ca778fd8236995aaef9",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/scientific/archive/spanish/NEUROSCIENCE_ROADMAP_STATE_OF_THE_ART.md",
+      "sha256": "5d963f6adf5ee6f2dc109b1aa1814c4ea21ee9b2e8abbba754ddadd21365dafd",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/scientific/archive/spanish/PINN_IMPROVEMENTS_2024_2025.md",
+      "sha256": "2bdfe8984698c034505e1a35a77a7a4910978c22d19d02db643c0b95ab7d5464",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/scientific/archive/spanish/PLASMA_PHYSICS_GUIDE.md",
+      "sha256": "8161a4359ff2f43e8847fb00075194cb0d30bff7fabc7bfcc52ddbf2cacbfe99",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/scientific/archive/spanish/PLAUSIBILITY_MODEL_STATUS.md",
+      "sha256": "7a77721b65d253140c126608d1e3fe88a39cdacf0bdd7a4c5004cc1d0947a777",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/scientific/archive/spanish/PLAUSIBILITY_SCORING_IMPLEMENTATION.md",
+      "sha256": "0b8ee55d1aabf987a60772045535163445a17b6fccc866d483c6cf0f8868da52",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/scientific/archive/spanish/SCIENTIFIC_AI_SERVICE_DOCUMENTATION.md",
+      "sha256": "48de5b61ab023fd5084e2c04117f069f16da21fc69325d695e7c3ec93480f88d",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/scientific/archive/spanish/SCIENTIFIC_SETUP.md",
+      "sha256": "0b104e3b90855d7f91d35b87a0cd68db10a52f156ba8313fc5a6e6ba4500e9aa",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/scientific/archive/spanish/mathematics_consolidation_plan.md",
+      "sha256": "fa8e4640adcce779cf56c8a859838a8d67a6604c1de1f83afb573b2a292a449e",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/scientific/archive/spanish/mathematics_module_guide.md",
+      "sha256": "1350471ba0e63d4814c95fa4e13323468e058219b8440e4e6cdbe3eae9853a04",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/scientific/archive/spanish/mathematics_roadmap.md",
+      "sha256": "82c056e1335ac0a98bb5576633947ccedf35eceb819a03ffcd72fd98de89d161",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/security/API_KEYS_SECURITY_GUIDE.md",
+      "sha256": "923e84058bf2be668436b37754908dfc44ca004b5be3fe92191b5dde8dc4d5c3",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/security/R3_SECURITY_TESTS_COMPLETION_REPORT.md",
+      "sha256": "688560202993b2085c982ab7e9d18b4a3abf703e688796e45ca11ee271c18626",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/security/SECURITY.md",
+      "sha256": "fddae9fb0f259a130acb66f6605902701ea13a81c965ec5f720a3ac22bb4e627",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/security/SECURITY_AUDIT_CHECKLIST.md",
+      "sha256": "d0b002d01bd3fe0272fc4f15dd97b7accf81b74d344b9010b5cb0a8a28bd49bc",
       "privacy_substitutions": {}
     },
     {
@@ -12797,6 +13212,16 @@
       "privacy_substitutions": {}
     },
     {
+      "path": "docs/en/atlas/docs/system/AXIOM_IMPLEMENTATION_PLAN.md",
+      "sha256": "31f00125a8b37dc3f9be9f6bbb191a0c66b38c8ed10fa1699b8f7fcd85fe9306",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/system/AXIOM_META4_DOCUMENTATION.md",
+      "sha256": "05ca47e7ee0a30f85fb9ae93d170bbfe5013b1fc6abaaf3a77c22655c00f2d8e",
+      "privacy_substitutions": {}
+    },
+    {
       "path": "docs/en/atlas/docs/system/BIO_CHEM_ETHICS_AND_SAFETY.md",
       "sha256": "623fa90e6b81422cf9a8c9a7ba38800e88174aa99e2a20335072fa655c2597a3",
       "privacy_substitutions": {}
@@ -12817,8 +13242,28 @@
       "privacy_substitutions": {}
     },
     {
+      "path": "docs/en/atlas/docs/system/INTEGRITY_PIPELINE_UNIFICATION.md",
+      "sha256": "4d6e625e23e1b5d77b16d9f69b21f6153757aafd7fc5c23bcbb64fd8aed1aefd",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/system/META4_INTEGRATION_INDEX.md",
+      "sha256": "b051ebb63024a12cc3e5869f4fe54e892743c8d24d10d31bce74784b4057a5e1",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/system/OBSERVABILITY_IMPLEMENTATION.md",
+      "sha256": "da8bee3f6d45e6faac61e855ea1b198a77a719357769d43d3e311c06fcc6c499",
+      "privacy_substitutions": {}
+    },
+    {
       "path": "docs/en/atlas/docs/system/OBSERVABILITY_METRICS.md",
       "sha256": "84d763dcebce9e223fa5adc5a91ae7cb982fe5225d5ceb769b3f242efa9cebd2",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/system/OPEN_SOURCE_GOVERNANCE_STRATEGY.md",
+      "sha256": "38701bd059c22e85986c01412a9dda0972f406d66741c7b047c75d67d6b4d0b2",
       "privacy_substitutions": {}
     },
     {
@@ -12832,6 +13277,21 @@
       "privacy_substitutions": {}
     },
     {
+      "path": "docs/en/atlas/docs/system/SECURITY_OBSERVABILITY_ADVANCED_FEATURES.md",
+      "sha256": "6838372f3528dacd160fa0e6eecd7ca3f814ed30879576f2438293a5ea49431e",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/system/import_verification.md",
+      "sha256": "9e167f7720fa71a794d41c68b7c7ac92f0286daa9153573a66dd5e071ece2e91",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "docs/en/atlas/docs/tool_realism_audit.md",
+      "sha256": "42d09dbd6925a3c02124d651fe3c6e092dbb82c80dcc4ba9f4de1dd62c73c126",
+      "privacy_substitutions": {}
+    },
+    {
       "path": "docs/en/atlas/docs/tools/AUTONOMOUS_PIPELINES.md",
       "sha256": "090d39334483085f133f7458d74b886991f3f7f8d32eaecd80d265521bf69cdf",
       "privacy_substitutions": {}
@@ -12842,18 +13302,28 @@
       "privacy_substitutions": {}
     },
     {
+      "path": "docs/en/atlas/docs/tools/SCRIPTS_AND_UTILS.md",
+      "sha256": "162698a5c2f9b32f05588bb317dc83482e3e63f37dcafd9cb1ea790973ad3264",
+      "privacy_substitutions": {}
+    },
+    {
       "path": "docs/en/atlas/docs/tools/TOOL_ADAPTERS.md",
       "sha256": "aca67f59eb5379b8bf60ecfeaf9b1888b9d6363dbb62ec5da3f19c710e7257da",
       "privacy_substitutions": {}
     },
     {
+      "path": "docs/en/atlas/improvements/README.md",
+      "sha256": "6c8d92eaa5a720bce3302daaad51532ae1e688c44e42b21b3150335635c8a599",
+      "privacy_substitutions": {}
+    },
+    {
       "path": "docs/experiments/CATALOG.md",
-      "sha256": "292e66bef9e1d644cec830dcff460580a10fe8892b4f6aa93a2c414d1ceb1a6c",
+      "sha256": "59ba3b6d73bf68b762de20c6303dede43bbe8347c2c1403141ffa3761845de61",
       "privacy_substitutions": {}
     },
     {
       "path": "docs/experiments/LESSONS.md",
-      "sha256": "e0b157585852dd5f69c9b64ba4a97aff6a0f111a5cfb6a0cc34da3a27bc58a29",
+      "sha256": "0b98cbf24f7a5bf55e03c70bad1f944ae5fae613764f05ca0ca65d0b68a858a2",
       "privacy_substitutions": {}
     },
     {
@@ -13413,7 +13883,7 @@
     },
     {
       "path": "pyproject.toml",
-      "sha256": "82f313825414d512d7ce06d6b479b7d08d2ac3be24154b11aa714b4cfc92ec47",
+      "sha256": "f04c185f715d45a70d90a2cbc873ef926c1cf2d4a4af50e8ef4b442f8d26b9a1",
       "privacy_substitutions": {}
     },
     {
@@ -15112,13 +15582,48 @@
       "privacy_substitutions": {}
     },
     {
+      "path": "scripts/run/launch_ds1214_max10_pass.py",
+      "sha256": "25991a882bbae78ad260bd930d4d00e1d749c3e67a5b3ba6140375446a14bb26",
+      "privacy_substitutions": {}
+    },
+    {
       "path": "scripts/run/launch_math10_frontier_pass.py",
       "sha256": "cf43cefe0c2e4a01ef09ebfa5bf5c4ba2e987107b61ea7fdb13d8a942fdfa5c7",
       "privacy_substitutions": {}
     },
     {
+      "path": "scripts/run/launch_near_record_pass.py",
+      "sha256": "09ec94d855312d5885570594e8a2718e02edb32ccbfcea3d3938719cfba9d7cd",
+      "privacy_substitutions": {}
+    },
+    {
       "path": "scripts/run/launch_near_record_v2_pass.py",
       "sha256": "1de4c587153905740b690640af86a7d90ed3020e7f7b3140c33135b7a25d2dc5",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "scripts/run/launch_portfolio_amy_pass.py",
+      "sha256": "d2a0b24234aec40133eca98fabd48c34ba7284ae1f843457e7f224cb8aafcb1c",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "scripts/run/launch_prolonged_focus_pass.py",
+      "sha256": "6ec411cdefa280326314e492f38290cce1b70d29fc14972256793ce3e663b2fe",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "scripts/run/launch_sota_shannon_pass.py",
+      "sha256": "7e27be62261968fdfac5ad879835e52480928fa44e45b71545bd524f79ef9c7d",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "scripts/run/launch_split3_shannon_pass.py",
+      "sha256": "f0403d3f2231b7fd9beec1954ca23667b39fd7f9323051b577b26a47a39d50e0",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "scripts/run/launch_top3_continuation_pass.py",
+      "sha256": "d0db7a4afedd2fd34140611b328f697e2f9a9d1ce32b2c72213199ab21723316",
       "privacy_substitutions": {}
     },
     {
@@ -15214,6 +15719,11 @@
     {
       "path": "scripts/verify/audit_native_autonomy.py",
       "sha256": "865322948c02aba021ceb9b9612317b2bd491c7c6de6d092ed440a31e7573015",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "scripts/verify/audit_portfolio_amy_pass.py",
+      "sha256": "e1bcd65b7d68910645503838208c5cc26376b56ae7add5da497c703a849d363e",
       "privacy_substitutions": {}
     },
     {
@@ -15352,6 +15862,11 @@
       "privacy_substitutions": {}
     },
     {
+      "path": "tests/test_action_repetition.py",
+      "sha256": "bce8e57bc6e64fa413d6e5947ec6c8ce9a00cc9faf89f0535e87c962b44f4a63",
+      "privacy_substitutions": {}
+    },
+    {
       "path": "tests/test_adaptive_math_frontier.py",
       "sha256": "a364454590a41ca236c8b63354b900abd5df596fd8d1cdd502d0a88a88a9d2f6",
       "privacy_substitutions": {}
@@ -15467,6 +15982,11 @@
       "privacy_substitutions": {}
     },
     {
+      "path": "tests/test_citation_verifier_async.py",
+      "sha256": "ba4046ca9354a21d80691aa5a538b44aef7d39c213e8152a86beb9d7e59a0473",
+      "privacy_substitutions": {}
+    },
+    {
       "path": "tests/test_cli_config.py",
       "sha256": "19d2b0d5784ad12251d25ff9d7c6c46c4eedcb123b96215e00b8621417548b6c",
       "privacy_substitutions": {}
@@ -15504,6 +16024,11 @@
     {
       "path": "tests/test_decision_schema.py",
       "sha256": "1e46705505b299d3288e0bc3152d21a800f8b159e2cfa6867d11a5e1da7a461a",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "tests/test_detector_characterization.py",
+      "sha256": "c57e126dffb5fbb1726f5b8192edaa15b88968fb99296e2a681e59eeb653ae37",
       "privacy_substitutions": {}
     },
     {
@@ -15717,6 +16242,11 @@
       "privacy_substitutions": {}
     },
     {
+      "path": "tests/test_memory_namespacing.py",
+      "sha256": "5cd3d852e77ea2dbef97104e9196c5a9b4724764156b23e780d6c302d5316b55",
+      "privacy_substitutions": {}
+    },
+    {
       "path": "tests/test_merkle_tree.py",
       "sha256": "85f14f93bf20eeb967174a3d1e64cc3f5b3d0be3d83e5d0a3107c9d9fd0fc650",
       "privacy_substitutions": {}
@@ -15923,12 +16453,17 @@
     },
     {
       "path": "tests/test_public_release_hygiene.py",
-      "sha256": "8f24e62fb8a60e95b3ddb53fc341ef5acfc792a64ab7f85088ceaf056dc7a172",
+      "sha256": "b7d58e94ca6cfd022e05397c342b7a9a6e24eff4af576fce16ae90539a6fc450",
       "privacy_substitutions": {}
     },
     {
       "path": "tests/test_public_trace.py",
       "sha256": "bf11fa0a67642d420eb880112d9d4e644d7c1d86afecb4fa5b73958df97bc36c",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "tests/test_publication_artifacts.py",
+      "sha256": "fe0e3a964e3b8808cc001452330b34a0ec0cdc4ad2c09fef5ff51e4328d343d8",
       "privacy_substitutions": {}
     },
     {
@@ -16055,6 +16590,11 @@
       "privacy_substitutions": {}
     },
     {
+      "path": "tests/test_scientific_feedback_profiles.py",
+      "sha256": "a97e2708a7ae9e073b83af76d9fd07a279e18d625e5ed304d4661051323607fc",
+      "privacy_substitutions": {}
+    },
+    {
       "path": "tests/test_scientific_hardening.py",
       "sha256": "48a97ed1eb052834bafd11f073500dbf7468b0a19d327827362f3e7f03df9f48",
       "privacy_substitutions": {}
@@ -16072,6 +16612,16 @@
     {
       "path": "tests/test_security_guardrails.py",
       "sha256": "8a99556561e019980855554f1966db0dd3e8e8dd46118769d5733f2a303c129b",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "tests/test_security_hardening.py",
+      "sha256": "fb92e535ddbfcb9269a86416ca45219420f3a7ab83c51175dbbe75dcbb5063c0",
+      "privacy_substitutions": {}
+    },
+    {
+      "path": "tests/test_security_hardening_v2.py",
+      "sha256": "377da7c5561be7a4fa0bf804824988ace37451966830ff895d51a2ed758b997d",
       "privacy_substitutions": {}
     },
     {
@@ -16206,7 +16756,7 @@
     },
     {
       "path": "uv.lock",
-      "sha256": "94ef71a02489d0891618c18c3a7eda8cbc2ae3b507669ce23deb5c17f1402573",
+      "sha256": "5ced1b26843b05522c2e5dea96bd89586c2e8fcda5c47ee631249bbd39763bc1",
       "privacy_substitutions": {}
     }
   ]

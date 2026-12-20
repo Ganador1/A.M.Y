@@ -768,7 +768,7 @@ Use the [glossary](../GLOSSARY.md) for terms and [Inside a run](../INSIDE_A_RUN.
 
 **Outcome.** Both stopped before the test was opened. v3: a fixed 3,600 s timeout expired while controls were training; AMY's selection scored 88.000% on validation against 88.167% for the CNN, and one random control scored 89.233%. v4: the engine's default 150-cycles-per-mission limit ended the run although max_cycles was 200; the selection scored 87.500% against 88.000% for the CNN, with 38 of 40 control screenings done.
 
-**Recheck.** Not recomputed. Confirmed that the 150-cycle default is still in the working core/heartbeat.py (line 647).
+**Recheck.** Not recomputed. Confirmed that the 150-cycle default is still in `core/heartbeat.py` (line 682; deferred when `require_session_synthesis_validation` is enabled).
 
 **Reading.** No test results, so no scientific comparison.
 
@@ -780,7 +780,7 @@ Use the [glossary](../GLOSSARY.md) for terms and [Inside a run](../INSIDE_A_RUN.
 
 **Outcome.** Pilot: 3/3 sessions closed on their own; 44 code revisions, 38 trainings, 21 rejected requests. Selected models scored 87.300%, 85.800% and 84.600% against 87.150% for the CNN and 84.533% for the shared random control. The 'efficiency' session chose a model larger than the CNN because the selection rule only used accuracy. Experimental run: 240 cycles, 280 calls, 0 architectures evaluated, because the receipt ID was dropped before the next prompt.
 
-**Recheck.** Recomputed all pilot test accuracies from stored logits: they match. The experimental run was not re-checked; I only searched the code and found no literature_receipt_id handling in the main checkout's core/heartbeat.py.
+**Recheck.** Recomputed all pilot test accuracies from stored logits: they match. The experimental run was not re-checked; the `literature_receipt_id` gap was later fixed in 1.3.0 (`core/heartbeat.py`, tested in `tests/test_ml_mission_limits.py`).
 
 **Reading.** The pilot's +0.15 pp was the claim later tested by the replication, so report it there. The blocked run is an interface defect, not a scientific result.
 

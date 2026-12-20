@@ -2,7 +2,7 @@
 A.M.Y — Autonomous Mind Yield
 Entry point: starts the cognitive heartbeat and never stops.
 """
-__version__ = "1.1.0rc1"
+__version__ = "1.3.0"
 
 import asyncio
 import hashlib

@@ -676,10 +676,15 @@ def register_extended_tools(registry):
         from .math_solver_tools import MATH_SOLVER_TOOLS
     except Exception:
         MATH_SOLVER_TOOLS = []
-    from .ml_architecture_lab import TOOL_DESCRIPTOR as ML_ARCHITECTURE_TOOL
-    from .ml_code_architecture_lab import TOOL_DESCRIPTOR as ML_CODE_ARCHITECTURE_TOOL
+    extra_tools = [*EXTENDED_TOOLS, TOOL_DESCRIPTOR, *MATH_SOLVER_TOOLS]
+    try:  # optional ML architecture labs require numpy and POSIX fcntl
+        from .ml_architecture_lab import TOOL_DESCRIPTOR as ML_ARCHITECTURE_TOOL
+        from .ml_code_architecture_lab import TOOL_DESCRIPTOR as ML_CODE_ARCHITECTURE_TOOL
+        extra_tools.extend((ML_ARCHITECTURE_TOOL, ML_CODE_ARCHITECTURE_TOOL))
+    except Exception:
+        pass
     count = 0
-    for spec in [*EXTENDED_TOOLS, TOOL_DESCRIPTOR, *MATH_SOLVER_TOOLS, ML_ARCHITECTURE_TOOL, ML_CODE_ARCHITECTURE_TOOL]:
+    for spec in extra_tools:
         registry.register_tool(ToolDescriptor(
             name=spec["name"],
             domain=spec["domain"],

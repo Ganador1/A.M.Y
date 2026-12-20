@@ -330,11 +330,12 @@ class OllamaCloudClient:
                 )
                 # The response headers can also be withheld by a parked request:
                 # bound the wait for them with the same first-byte budget.
+                header_timeout = min(first_byte_timeout, total_timeout)
                 try:
                     response = await asyncio.wait_for(http.send(request, stream=True),
-                                                      timeout=min(first_byte_timeout, total_timeout))
+                                                      timeout=header_timeout)
                 except (asyncio.TimeoutError, TimeoutError):
-                    raise TimeoutError(f"stream stalled: no response headers for {first_byte_timeout:.0f}s") from None
+                    raise TimeoutError(f"stream stalled: no response headers for {header_timeout:.0f}s") from None
                 try:
                     receipt["status_code"] = response.status_code
                     if response.status_code != 200:

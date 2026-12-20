@@ -4,7 +4,7 @@ A.M.Y is an experimental, open-source research agent that turns a research quest
 
 The project combines **AMY**, the cognitive runtime, with **Atlas**, its scientific laboratory. Its purpose is to make computational research easier to inspect and reproduce: a proposed explanation, a successful tool call and a verified result remain distinct throughout the workflow.
 
-**Version 1.1.0rc1 (release candidate) · Python 3.13+ · Apache-2.0 · Maintainer: Ganador1**
+**Version 1.3.0 · Python 3.13+ · Apache-2.0 · Maintainer: Ganador1**
 
 [Quick start](README_PUBLIC.md) · [Documentation](docs/README.md) · [Inside a run](docs/INSIDE_A_RUN.md) · [Results](docs/RESULTS.md) · [All experiments](docs/experiments/CATALOG.md) · [Glossary](docs/GLOSSARY.md) · [Tests](docs/TESTING.md) · [Changelog](CHANGELOG.md)
 

@@ -29,7 +29,7 @@ Findings from the same archive, grouped by area. Most come from a few sessions, 
 
 ## Formal proofs, physics and biology
 
-- The public lean4_prove_certificate lacks checks the local version has: custom axioms, vacuous redefinitions, tautological premises and a missing named declaration.
+- Earlier versions of `lean4_prove_certificate` lacked checks for custom axioms, vacuous redefinitions, tautological premises and a missing named declaration; these guards were added in 1.3.0 (`atlas/app/millennium_tools.py`).
 - Matching a theorem by name is not enough: a receipt says 'main: PROVEN' for a statement weaker than the target. Compare the full statement.
 - Running several cells in one process appears to send their receipts to one folder: cells 01-08 of phase 2 hold no Lean receipts and cell-10-phase2 holds 1,616 on mixed topics. Use one process per cell.
 - A second kernel alone does not confirm the intended theorem: in the controls nanoda accepted a valid proof of a changed statement and an export with the target omitted; the statement comparison rejected both.
@@ -48,9 +48,9 @@ Findings from the same archive, grouped by area. Most come from a few sessions, 
 - Adding a persistent list of failures did not improve closure (4/6 in both arms).
 - Small gains from architecture search need a fixed replication: +0.15 pp in the pilot became +0.36 pp with a 95% interval of [-0.30, +1.02] over ten pairs.
 - Goals must be in the selection rule, not only in the prompt: an 'efficiency' search chose a 101,594-parameter model over a 67,306-parameter reference because only accuracy was scored.
-- Literature receipt IDs were dropped between an action and the next prompt, which blocked two runs (180 and 240 cycles, no architecture evaluated). I found no fix in the main checkout's core/heartbeat.py.
+- Literature receipt IDs were dropped between an action and the next prompt, which blocked two runs (180 and 240 cycles, no architecture evaluated). Fixed in 1.3.0 (`core/heartbeat.py` keeps `literature_receipt_id`, covered by `tests/test_ml_mission_limits.py`).
 - A preflight must use the same path as production: the direct tool preflight passed while the full loop lost the ID.
-- A hidden default of 150 cycles per mission ended a run configured for 200; the default is still in core/heartbeat.py line 647.
+- A hidden default of 150 cycles per mission ended a run configured for 200; the default is still in `core/heartbeat.py` line 682 (`max_cycles_per_domain_mission`, deferred when `require_session_synthesis_validation` is enabled).
 - Closing rules must allow an honest incomplete ending: one session that could no longer meet its rule tried to finish 164 times.
 - Limits written only in the prompt are not followed: all eight literature sessions exceeded the 2-6 search instruction (8 to 21 searches).
 - Automatic mission changes took agents outside their tools: 98 of 110 out-of-scope requests came after one.
@@ -59,7 +59,7 @@ Findings from the same archive, grouped by area. Most come from a few sessions, 
 - Long runs lost about half their calls: 1,246 truncations and 614 transport errors in 3,557 calls over 63.7 hours. Streaming with stall detection and retries was added later, with no measured before/after found.
 - Self-declared 'verified' flags are worthless without a contract: 1,258 'discoveries', 1,233 of them about P vs NP, became 0 record improvements in a stricter 200-call rerun.
 - Certificate labels were withdrawn from six 'Millennium' tool families that had no independent check.
-- Some services returned made-up numbers: random scores in hyperparameter search and p = 0.05 placeholders. Corrected in the working tree, still present in public main.
+- Some services returned made-up numbers: random scores in hyperparameter search and p = 0.05 placeholders. Present in 1.1.0rc1 and earlier; corrected in 1.3.0.
 - A timeout must not erase partial work: the sandbox now keeps output and candidate files from killed scripts; a code comment says about 60 timed-out searches had lost theirs.
 - Several SAT solvers ignore interrupt(), so time limits are now enforced by killing a child process.
 - A faster LP solve did not mean a better search: interior point won one isolated LP, while warm simplex gave the better bound in all five native comparisons.

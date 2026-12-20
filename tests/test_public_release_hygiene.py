@@ -61,7 +61,7 @@ def test_public_metadata_points_to_current_repository_and_license():
     assert "Pre-release" not in public_readme
     assert "v0.9.0" not in public_readme
     assert "84+" not in public_readme
-    assert "release candidate" in public_readme.lower()
+    assert f"version {pyproject['project']['version']}" in public_readme.lower()
     assert "94 herramientas" not in public_readme
 
 

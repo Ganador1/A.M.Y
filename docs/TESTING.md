@@ -43,20 +43,21 @@ Continuous integration runs these on Python 3.13 and 3.14 for every pull request
 
 | Area | Files | Test functions |
 |---|---:|---:|
-| Agent loop, decisions and models | 26 | 144 |
+| Agent loop, decisions and models | 28 | 154 |
 | Evidence, provenance and traces | 18 | 125 |
 | Machine-learning laboratory | 8 | 62 |
 | Mathematical certificates and searches | 32 | 264 |
-| Memory and learning | 9 | 45 |
-| Other components | 54 | 419 |
+| Memory and learning | 10 | 50 |
+| Other components | 57 | 450 |
 | Physics, chemistry and biology tools | 13 | 105 |
-| Safety, isolation and privacy | 11 | 76 |
+| Safety, isolation and privacy | 13 | 175 |
 
 ### Agent loop, decisions and models
 
 | File | Functions | What it protects |
 |---|---:|---|
 | `test_action_feedback.py` | 6 | For example: same request grouping preserves exact bytes |
+| `test_action_repetition.py` | 6 | Real heartbeat/reasoning regression checks; only external boundaries are fixtures. |
 | `test_audit_native_autonomy.py` | 2 | Explicit fixture traces, never claimed as autonomous model executions. |
 | `test_cli_config.py` | 6 | Tests for the --config arg-ordering fix (2026-06-29 claims-polish review). |
 | `test_continuation_resumption.py` | 3 | Regression tests for A.M.Y continuation persistence and vacuous Lean 4 rejection. |
@@ -79,6 +80,7 @@ Continuous integration runs these on Python 3.13 and 3.14 for every pull request
 | `test_reflection_bounded_closure.py` | 1 | Closure is a model proposal, never a forced action or scientific proof. |
 | `test_reflection_claim_boundaries.py` | 6 | Legacy reflection may retain hypotheses but cannot certify its own prose. |
 | `test_reflection_operational_context.py` | 6 | Retained operational evidence must reach reflection without certifying its prose. |
+| `test_scientific_feedback_profiles.py` | 4 | Operational feedback and certified prompt compression must preserve scope. |
 | `test_summarize_native_benchmark.py` | 7 | Deterministic synthetic receipts: retries/censoring are never successes. |
 | `test_verify_native_science_run.py` | 4 | Hermetic synthetic receipts: none are represented as native AMY executions. |
 | `test_wire_ablation_native_v2.py` | 6 | For example: same choice and native action across wire encodings |
@@ -163,6 +165,7 @@ Continuous integration runs these on Python 3.13 and 3.14 for every pull request
 | `test_consolidation_wired.py` | 4 | Hermetic tests that memory consolidation actually runs (2026-06-28 re-review). |
 | `test_episodic_persistence.py` | 4 | Hermetic tests for episodic-memory persistence fixes (2026-06-28 re-review). |
 | `test_learning_wired.py` | 6 | Tests that the self-retrain + meta-review feedback loop is wired into the |
+| `test_memory_namespacing.py` | 5 | Mission memory paths must be stable and isolated across unrelated goals. |
 | `test_multimodel_recovery_campaign.py` | 3 | For example: frozen five models two identical tasks isolated |
 | `test_multimodel_recovery_labs.py` | 4 | For example: fixed cells and canonical distances |
 | `test_persistent_operating_contract.py` | 4 | Real mission transitions retain operator constraints across all three prompts. |
@@ -191,9 +194,11 @@ Continuous integration runs these on Python 3.13 and 3.14 for every pull request
 | `test_audit_tool_contracts.py` | 10 | Offline tests of the QA oracles and the explicit execution boundary. |
 | `test_autonomous_science_ablation.py` | 2 | Regression tests for the autonomous science gate ablation study. |
 | `test_branch_quality.py` | 3 | For example: branch quality flags repair and score bottlenecks |
+| `test_citation_verifier_async.py` | 5 | Hermetic tests for bounded asynchronous citation verification. |
 | `test_cognitive_cycle.py` | 1 | A.M.Y Full Cognitive Cycle with Atlas Tools — Real Science Test |
 | `test_connection.py` | 2 | Test de conexión y ciclo cognitivo básico de A.M.Y. |
 | `test_core.py` | 13 | Tests unitarios básicos para A.M.Y core. |
+| `test_detector_characterization.py` | 15 | Contract and fail-safe policy tests for automated detector evidence. |
 | `test_double_blind_evaluator.py` | 8 | Regression tests for the double-blind evaluator validity controls. |
 | `test_edge_cases.py` | 1 | Test: Edge Cases and Error Handling |
 | `test_embedding_recall.py` | 6 | Hermetic tests for embedding-backed recall (2026-06-28 re-review, L item). |
@@ -216,6 +221,7 @@ Continuous integration runs these on Python 3.13 and 3.14 for every pull request
 | `test_paper_with_literature.py` | 0 | Test final: PaperGenerator con literatura real + templates por dominio. |
 | `test_peer_review_safe.py` | 1 | Test: Peer Review with Safety Timeouts |
 | `test_production_harnesses.py` | 19 | For example: e2e validation script compiles |
+| `test_publication_artifacts.py` | 11 | Publication-artifact manifest, figure and claim-boundary checks. |
 | `test_public_content.py` | 4 | Public source must contain runnable defaults and omit working notes/caches. |
 | `test_related_service_integrity.py` | 10 | Run production method bodies without booting optional models or API services. |
 | `test_reproducibility.py` | 2 | Reproducibility Test for A.M.Y |
@@ -261,4 +267,6 @@ Continuous integration runs these on Python 3.13 and 3.14 for every pull request
 | `test_sandbox_cancellation.py` | 3 | Cancelled experiments must release their execution resources. |
 | `test_sandbox_isolation.py` | 9 | Hermetic tests for the sandbox isolation guarantees. |
 | `test_security_guardrails.py` | 12 | Security guardrail smoke tests for A.M.Y and direct Atlas usage. |
+| `test_security_hardening.py` | 48 | Tests for `core/security_hardening.py` — security hardening module. |
+| `test_security_hardening_v2.py` | 51 | Tests for `core/security_hardening_v2.py` — additional security fixes. |
 | `test_trust_boundaries_v4.py` | 24 | Offline route, gate-sequence and trust-boundary regressions; no quantum SDK or LLM. |
