@@ -83,25 +83,30 @@ class JuliaService(BaseService):
                 "simulation": True
             }
 
+        code_file = None
+        temp_file = None
         try:
-            # Wrap code to capture last expression value
-            wrapped_code = f"""
-result = begin
-{code}
-end
-println(result)
-"""
-            # Crear archivo temporal con código Julia
-            with tempfile.NamedTemporaryFile(mode='w', suffix='.jl', delete=False) as f:
+            # Evaluate the snippet as top-level code with include_string so any
+            # ordinary Julia (statements, println, multi-line, function/struct/
+            # module definitions, `using`) works; then print the value of the
+            # last expression unless it is `nothing` (e.g. code ending in println).
+            with tempfile.NamedTemporaryFile(mode='w', suffix='.jl', delete=False, encoding='utf-8') as cf:
+                cf.write(code)
+                code_file = cf.name
+            wrapped_code = (
+                f"__amy_src = read({json.dumps(code_file)}, String)\n"
+                "__amy_val = include_string(Main, __amy_src, \"snippet.jl\")\n"
+                "__amy_val === nothing || println(__amy_val)\n"
+            )
+            with tempfile.NamedTemporaryFile(mode='w', suffix='.jl', delete=False, encoding='utf-8') as f:
                 f.write(wrapped_code)
                 temp_file = f.name
 
-            # Ejecutar Julia
-            result = subprocess.run(['julia', temp_file], 
-                                  capture_output=True, text=True, timeout=30)
-            
-            # Limpiar archivo temporal
-            os.unlink(temp_file)
+            # stdin=DEVNULL: never let Julia inherit (and read) the parent's
+            # stdin, which in the Atlas worker is the JSON-lines protocol pipe.
+            result = subprocess.run(['julia', '--startup-file=no', '--history-file=no', temp_file],
+                                  capture_output=True, text=True, timeout=60,
+                                  stdin=subprocess.DEVNULL)
 
             return {
                 "success": result.returncode == 0,
@@ -122,6 +127,19 @@ println(result)
                 "error": str(e),
                 "code": code
             }
+        except Exception as e:
+            return {
+                "success": False,
+                "error": f"{type(e).__name__}: {e}",
+                "code": code
+            }
+        finally:
+            for _p in (temp_file, code_file):
+                if _p:
+                    try:
+                        os.unlink(_p)
+                    except OSError:
+                        pass
 
     async def numerical_analysis(self, operation: str, parameters: Dict[str, Any]) -> Dict[str, Any]:
         """

@@ -90,6 +90,7 @@ jobs:
         run: |
           python release_evidence/autocorrelation/verify.py
           python release_evidence/runtime/verify.py
+          python release_evidence/research_2026/verify.py --quantum
 
   hygiene:
     name: Public release hygiene

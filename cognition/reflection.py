@@ -300,8 +300,8 @@ class ReflectionModule:
                 if type(max_tokens) is not int or max_tokens <= 0:
                     raise ValueError("llm.reflection.max_tokens must be a positive integer")
                 reflection_think = settings.get("think", getattr(self.reasoning_engine, "reasoner_think", False))
-                if type(reflection_think) is not bool:
-                    raise ValueError("llm.reflection.think must be a boolean")
+                if type(reflection_think) is not bool and reflection_think not in ("low", "medium", "high", "max"):
+                    raise ValueError("llm.reflection.think must be a boolean or thinking effort level")
                 record_event("reflection.request_budget", {
                     "requested_max_tokens": max_tokens,
                     "think": reflection_think,

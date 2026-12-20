@@ -1,0 +1,894 @@
+{
+  "best": {
+    "affine_representatives_covered": 64168110,
+    "basis_sha256": "498eaa873e07f473c282b00c8d7df51a706267d9438a99e1cef1c7abed1bc018",
+    "basis_size": 360,
+    "beats_incumbent": false,
+    "best_residual": 1043,
+    "covered_through": 49109,
+    "elapsed_seconds": 6.847564,
+    "first_missing": 49110,
+    "implementation": {
+      "report_initial_hashes": {
+        "cognition/math_discovery/program_frontier.py": "1293bc73ec1fcafeeee4d719d0b162c944414a39b27476c86b9e289de886b55f",
+        "scripts/diagnostics/search_singer_difference_bases.py": "d50edbe24652bd2b7576cf93225cdd00d87de33798c17a55b103eb05db814322"
+      },
+      "status": "legacy_unattributed"
+    },
+    "modulus": 8011,
+    "multiplier": 568,
+    "needed_residual_to_beat_incumbent": 1044,
+    "polynomial": {
+      "constant": 4,
+      "linear": 1
+    },
+    "q": 89,
+    "ratio": 2.639027469506608,
+    "shift": 4253,
+    "unit_multipliers_tested": 8010
+  },
+  "implementation": {
+    "cognition/math_discovery/program_frontier.py": "62fe50817237280882935e96e7565f9ab0e8b64c3c91fd6c9509a5a3e2ab787e",
+    "scripts/diagnostics/search_singer_difference_bases.py": "a4e7889ba70ddd3b117079dbb3b0f36eb0167bd2bddf98e1362a1f5d4f18e41d"
+  },
+  "incumbent_ratio": 2.639027469506608,
+  "results": [
+    {
+      "affine_representatives_covered": 4875120,
+      "basis_sha256": "438caa64f654a774d82a2ef4b9e75fadf9c0349ee5c1db19814cadd8efe9ba77",
+      "basis_size": 192,
+      "beats_incumbent": false,
+      "best_residual": 341,
+      "covered_through": 13883,
+      "elapsed_seconds": 0.462267,
+      "first_missing": 13884,
+      "implementation": {
+        "report_initial_hashes": {
+          "cognition/math_discovery/program_frontier.py": "1293bc73ec1fcafeeee4d719d0b162c944414a39b27476c86b9e289de886b55f",
+          "scripts/diagnostics/search_singer_difference_bases.py": "d50edbe24652bd2b7576cf93225cdd00d87de33798c17a55b103eb05db814322"
+        },
+        "status": "legacy_unattributed"
+      },
+      "modulus": 2257,
+      "multiplier": 40,
+      "needed_residual_to_beat_incumbent": 427,
+      "polynomial": {
+        "constant": 4,
+        "linear": 1
+      },
+      "q": 47,
+      "ratio": 2.6553338615573003,
+      "shift": 1385,
+      "unit_multipliers_tested": 2160
+    },
+    {
+      "affine_representatives_covered": 7008624,
+      "basis_sha256": "78945719eae9f3f31f519565654f409a899d7a2c533b0f767054ca39c3878350",
+      "basis_size": 216,
+      "beats_incumbent": false,
+      "best_residual": 489,
+      "covered_through": 17667,
+      "elapsed_seconds": 0.682104,
+      "first_missing": 17668,
+      "implementation": {
+        "report_initial_hashes": {
+          "cognition/math_discovery/program_frontier.py": "1293bc73ec1fcafeeee4d719d0b162c944414a39b27476c86b9e289de886b55f",
+          "scripts/diagnostics/search_singer_difference_bases.py": "d50edbe24652bd2b7576cf93225cdd00d87de33798c17a55b103eb05db814322"
+        },
+        "status": "legacy_unattributed"
+      },
+      "modulus": 2863,
+      "multiplier": 208,
+      "needed_residual_to_beat_incumbent": 502,
+      "polynomial": {
+        "constant": 5,
+        "linear": 1
+      },
+      "q": 53,
+      "ratio": 2.640855832908813,
+      "shift": 1162,
+      "unit_multipliers_tested": 2448
+    },
+    {
+      "affine_representatives_covered": 12535140,
+      "basis_sha256": "b748a766637e850f9c1e427296eaa84bdf48019eedb4a6827ece0a26484aeaad",
+      "basis_size": 240,
+      "beats_incumbent": false,
+      "best_residual": 521,
+      "covered_through": 21767,
+      "elapsed_seconds": 1.235633,
+      "first_missing": 21768,
+      "implementation": {
+        "report_initial_hashes": {
+          "cognition/math_discovery/program_frontier.py": "1293bc73ec1fcafeeee4d719d0b162c944414a39b27476c86b9e289de886b55f",
+          "scripts/diagnostics/search_singer_difference_bases.py": "d50edbe24652bd2b7576cf93225cdd00d87de33798c17a55b103eb05db814322"
+        },
+        "status": "legacy_unattributed"
+      },
+      "modulus": 3541,
+      "multiplier": 249,
+      "needed_residual_to_beat_incumbent": 581,
+      "polynomial": {
+        "constant": 1,
+        "linear": 1
+      },
+      "q": 59,
+      "ratio": 2.646207561905637,
+      "shift": 1757,
+      "unit_multipliers_tested": 3540
+    },
+    {
+      "affine_representatives_covered": 8716032,
+      "basis_sha256": "e6dcdf0b24cfea6b5b1a32be0a1138b6c5167eb51ea7ce1f5db326d944a6f30b",
+      "basis_size": 248,
+      "beats_incumbent": false,
+      "best_residual": 567,
+      "covered_through": 23265,
+      "elapsed_seconds": 0.944651,
+      "first_missing": 23266,
+      "implementation": {
+        "report_initial_hashes": {
+          "cognition/math_discovery/program_frontier.py": "1293bc73ec1fcafeeee4d719d0b162c944414a39b27476c86b9e289de886b55f",
+          "scripts/diagnostics/search_singer_difference_bases.py": "d50edbe24652bd2b7576cf93225cdd00d87de33798c17a55b103eb05db814322"
+        },
+        "status": "legacy_unattributed"
+      },
+      "modulus": 3783,
+      "multiplier": 1009,
+      "needed_residual_to_beat_incumbent": 608,
+      "polynomial": {
+        "constant": 4,
+        "linear": 1
+      },
+      "q": 61,
+      "ratio": 2.6436277670320223,
+      "shift": 1709,
+      "unit_multipliers_tested": 2304
+    },
+    {
+      "affine_representatives_covered": 11483640,
+      "basis_sha256": "1903b53b162d762c6940b01a56e67211408e9eaf584aa6469b8b74cdb428cdee",
+      "basis_size": 272,
+      "beats_incumbent": false,
+      "best_residual": 600,
+      "covered_through": 27942,
+      "elapsed_seconds": 1.164576,
+      "first_missing": 27943,
+      "implementation": {
+        "report_initial_hashes": {
+          "cognition/math_discovery/program_frontier.py": "1293bc73ec1fcafeeee4d719d0b162c944414a39b27476c86b9e289de886b55f",
+          "scripts/diagnostics/search_singer_difference_bases.py": "d50edbe24652bd2b7576cf93225cdd00d87de33798c17a55b103eb05db814322"
+        },
+        "status": "legacy_unattributed"
+      },
+      "modulus": 4557,
+      "multiplier": 109,
+      "needed_residual_to_beat_incumbent": 693,
+      "polynomial": {
+        "constant": 6,
+        "linear": 1
+      },
+      "q": 67,
+      "ratio": 2.6477703815045452,
+      "shift": 3606,
+      "unit_multipliers_tested": 2520
+    },
+    {
+      "affine_representatives_covered": 26137656,
+      "basis_sha256": "91b9af6df1e314824b669af13dc55e53ad3353589052f61edf52266218a1063e",
+      "basis_size": 288,
+      "beats_incumbent": false,
+      "best_residual": 634,
+      "covered_through": 31312,
+      "elapsed_seconds": 2.575228,
+      "first_missing": 31313,
+      "implementation": {
+        "report_initial_hashes": {
+          "cognition/math_discovery/program_frontier.py": "1293bc73ec1fcafeeee4d719d0b162c944414a39b27476c86b9e289de886b55f",
+          "scripts/diagnostics/search_singer_difference_bases.py": "d50edbe24652bd2b7576cf93225cdd00d87de33798c17a55b103eb05db814322"
+        },
+        "status": "legacy_unattributed"
+      },
+      "modulus": 5113,
+      "multiplier": 377,
+      "needed_residual_to_beat_incumbent": 752,
+      "polynomial": {
+        "constant": 1,
+        "linear": 1
+      },
+      "q": 71,
+      "ratio": 2.6489524782830864,
+      "shift": 856,
+      "unit_multipliers_tested": 5112
+    },
+    {
+      "affine_representatives_covered": 19450800,
+      "basis_sha256": "48c922f52feb4edf4e377cf20d5d2a3f8f5084d001070e233a17e2c569de36a7",
+      "basis_size": 296,
+      "beats_incumbent": false,
+      "best_residual": 649,
+      "covered_through": 33067,
+      "elapsed_seconds": 2.095921,
+      "first_missing": 33068,
+      "implementation": {
+        "report_initial_hashes": {
+          "cognition/math_discovery/program_frontier.py": "1293bc73ec1fcafeeee4d719d0b162c944414a39b27476c86b9e289de886b55f",
+          "scripts/diagnostics/search_singer_difference_bases.py": "d50edbe24652bd2b7576cf93225cdd00d87de33798c17a55b103eb05db814322"
+        },
+        "status": "legacy_unattributed"
+      },
+      "modulus": 5403,
+      "multiplier": 1075,
+      "needed_residual_to_beat_incumbent": 783,
+      "polynomial": {
+        "constant": 4,
+        "linear": 1
+      },
+      "q": 73,
+      "ratio": 2.6496507091662385,
+      "shift": 4419,
+      "unit_multipliers_tested": 3600
+    },
+    {
+      "affine_representatives_covered": 22300488,
+      "basis_sha256": "fac3e748efaec1dbd75748493c23c52cfc6a8367ffe7043e26455503e53f53ed",
+      "basis_size": 320,
+      "beats_incumbent": false,
+      "best_residual": 757,
+      "covered_through": 38683,
+      "elapsed_seconds": 2.411097,
+      "first_missing": 38684,
+      "implementation": {
+        "report_initial_hashes": {
+          "cognition/math_discovery/program_frontier.py": "1293bc73ec1fcafeeee4d719d0b162c944414a39b27476c86b9e289de886b55f",
+          "scripts/diagnostics/search_singer_difference_bases.py": "d50edbe24652bd2b7576cf93225cdd00d87de33798c17a55b103eb05db814322"
+        },
+        "status": "legacy_unattributed"
+      },
+      "modulus": 6321,
+      "multiplier": 1786,
+      "needed_residual_to_beat_incumbent": 877,
+      "polynomial": {
+        "constant": 6,
+        "linear": 1
+      },
+      "q": 79,
+      "ratio": 2.6471576661582605,
+      "shift": 5120,
+      "unit_multipliers_tested": 3528
+    },
+    {
+      "affine_representatives_covered": 45938124,
+      "basis_sha256": "fa4b928013d92cad93329bf245a724d8ea5903304f9eeee65a39b6d5fd87b163",
+      "basis_size": 336,
+      "beats_incumbent": false,
+      "best_residual": 813,
+      "covered_through": 42651,
+      "elapsed_seconds": 4.578188,
+      "first_missing": 42652,
+      "implementation": {
+        "report_initial_hashes": {
+          "cognition/math_discovery/program_frontier.py": "1293bc73ec1fcafeeee4d719d0b162c944414a39b27476c86b9e289de886b55f",
+          "scripts/diagnostics/search_singer_difference_bases.py": "d50edbe24652bd2b7576cf93225cdd00d87de33798c17a55b103eb05db814322"
+        },
+        "status": "legacy_unattributed"
+      },
+      "modulus": 6973,
+      "multiplier": 1365,
+      "needed_residual_to_beat_incumbent": 942,
+      "polynomial": {
+        "constant": 5,
+        "linear": 1
+      },
+      "q": 83,
+      "ratio": 2.6469719350073855,
+      "shift": 2878,
+      "unit_multipliers_tested": 6588
+    },
+    {
+      "affine_representatives_covered": 64168110,
+      "basis_sha256": "498eaa873e07f473c282b00c8d7df51a706267d9438a99e1cef1c7abed1bc018",
+      "basis_size": 360,
+      "beats_incumbent": false,
+      "best_residual": 1043,
+      "covered_through": 49109,
+      "elapsed_seconds": 6.847564,
+      "first_missing": 49110,
+      "implementation": {
+        "report_initial_hashes": {
+          "cognition/math_discovery/program_frontier.py": "1293bc73ec1fcafeeee4d719d0b162c944414a39b27476c86b9e289de886b55f",
+          "scripts/diagnostics/search_singer_difference_bases.py": "d50edbe24652bd2b7576cf93225cdd00d87de33798c17a55b103eb05db814322"
+        },
+        "status": "legacy_unattributed"
+      },
+      "modulus": 8011,
+      "multiplier": 568,
+      "needed_residual_to_beat_incumbent": 1044,
+      "polynomial": {
+        "constant": 4,
+        "linear": 1
+      },
+      "q": 89,
+      "ratio": 2.639027469506608,
+      "shift": 4253,
+      "unit_multipliers_tested": 8010
+    },
+    {
+      "affine_representatives_covered": 60236352,
+      "basis_sha256": "dcc95adeb0103e05f83a078b6ef95c9224ef5027fbb22d6885e7d9f6a660daa6",
+      "basis_size": 392,
+      "beats_incumbent": false,
+      "best_residual": 997,
+      "covered_through": 58039,
+      "elapsed_seconds": 6.30497,
+      "first_missing": 58040,
+      "implementation": {
+        "report_initial_hashes": {
+          "cognition/math_discovery/program_frontier.py": "1293bc73ec1fcafeeee4d719d0b162c944414a39b27476c86b9e289de886b55f",
+          "scripts/diagnostics/search_singer_difference_bases.py": "d50edbe24652bd2b7576cf93225cdd00d87de33798c17a55b103eb05db814322"
+        },
+        "status": "legacy_unattributed"
+      },
+      "modulus": 9507,
+      "multiplier": 2587,
+      "needed_residual_to_beat_incumbent": 1186,
+      "polynomial": {
+        "constant": 3,
+        "linear": 1
+      },
+      "q": 97,
+      "ratio": 2.647599028239632,
+      "shift": 4398,
+      "unit_multipliers_tested": 6336
+    },
+    {
+      "affine_representatives_covered": 106141506,
+      "basis_sha256": "516e3c693bac27887c39744350a2e25bf8b7edfc2192d4a0c60150c4e2314ab6",
+      "basis_size": 408,
+      "beats_incumbent": false,
+      "best_residual": 1084,
+      "covered_through": 62902,
+      "elapsed_seconds": 11.792087,
+      "first_missing": 62903,
+      "implementation": {
+        "report_initial_hashes": {
+          "cognition/math_discovery/program_frontier.py": "1293bc73ec1fcafeeee4d719d0b162c944414a39b27476c86b9e289de886b55f",
+          "scripts/diagnostics/search_singer_difference_bases.py": "d50edbe24652bd2b7576cf93225cdd00d87de33798c17a55b103eb05db814322"
+        },
+        "status": "legacy_unattributed"
+      },
+      "modulus": 10303,
+      "multiplier": 1972,
+      "needed_residual_to_beat_incumbent": 1260,
+      "polynomial": {
+        "constant": 1,
+        "linear": 1
+      },
+      "q": 101,
+      "ratio": 2.646402340148167,
+      "shift": 74,
+      "unit_multipliers_tested": 10302
+    },
+    {
+      "affine_representatives_covered": 76490820,
+      "basis_sha256": "290c952795f676360c8d8e4fc441fb58cfc364fa1e2c4f32e102dbef8cc786c1",
+      "basis_size": 416,
+      "beats_incumbent": false,
+      "best_residual": 1131,
+      "covered_through": 65409,
+      "elapsed_seconds": 8.267607,
+      "first_missing": 65410,
+      "implementation": {
+        "report_initial_hashes": {
+          "cognition/math_discovery/program_frontier.py": "1293bc73ec1fcafeeee4d719d0b162c944414a39b27476c86b9e289de886b55f",
+          "scripts/diagnostics/search_singer_difference_bases.py": "d50edbe24652bd2b7576cf93225cdd00d87de33798c17a55b103eb05db814322"
+        },
+        "status": "legacy_unattributed"
+      },
+      "modulus": 10713,
+      "multiplier": 712,
+      "needed_residual_to_beat_incumbent": 1298,
+      "polynomial": {
+        "constant": 4,
+        "linear": 1
+      },
+      "q": 103,
+      "ratio": 2.6457521136235074,
+      "shift": 4937,
+      "unit_multipliers_tested": 7140
+    },
+    {
+      "affine_representatives_covered": 104845104,
+      "basis_sha256": "f12d5b5cb7f06f2c6017195b3a9a29cfef58dcce5c528e746e45e4535c49fa10",
+      "basis_size": 432,
+      "beats_incumbent": false,
+      "best_residual": 1045,
+      "covered_through": 70387,
+      "elapsed_seconds": 11.196487,
+      "first_missing": 70388,
+      "implementation": {
+        "report_initial_hashes": {
+          "cognition/math_discovery/program_frontier.py": "1293bc73ec1fcafeeee4d719d0b162c944414a39b27476c86b9e289de886b55f",
+          "scripts/diagnostics/search_singer_difference_bases.py": "d50edbe24652bd2b7576cf93225cdd00d87de33798c17a55b103eb05db814322"
+        },
+        "status": "legacy_unattributed"
+      },
+      "modulus": 11557,
+      "multiplier": 2745,
+      "needed_residual_to_beat_incumbent": 1375,
+      "polynomial": {
+        "constant": 1,
+        "linear": 1
+      },
+      "q": 107,
+      "ratio": 2.6513986957818916,
+      "shift": 8814,
+      "unit_multipliers_tested": 9072
+    },
+    {
+      "affine_representatives_covered": 82018440,
+      "basis_sha256": "35f387ea948123871f369c22213f094d686cf69ea7db51a905cfbb80ec0e0104",
+      "basis_size": 440,
+      "beats_incumbent": false,
+      "best_residual": 1223,
+      "covered_through": 73169,
+      "elapsed_seconds": 9.080235,
+      "first_missing": 73170,
+      "implementation": {
+        "report_initial_hashes": {
+          "cognition/math_discovery/program_frontier.py": "1293bc73ec1fcafeeee4d719d0b162c944414a39b27476c86b9e289de886b55f",
+          "scripts/diagnostics/search_singer_difference_bases.py": "d50edbe24652bd2b7576cf93225cdd00d87de33798c17a55b103eb05db814322"
+        },
+        "status": "legacy_unattributed"
+      },
+      "modulus": 11991,
+      "multiplier": 3008,
+      "needed_residual_to_beat_incumbent": 1415,
+      "polynomial": {
+        "constant": 3,
+        "linear": 1
+      },
+      "q": 109,
+      "ratio": 2.6459292869931255,
+      "shift": 10341,
+      "unit_multipliers_tested": 6840
+    },
+    {
+      "affine_representatives_covered": 153050040,
+      "basis_sha256": "e8f394fad1e286c7a042942b91caf524389c55f00888d491c964c7c7d134a9b3",
+      "basis_size": 456,
+      "beats_incumbent": false,
+      "best_residual": 1118,
+      "covered_through": 78416,
+      "elapsed_seconds": 17.048453,
+      "first_missing": 78417,
+      "implementation": {
+        "report_initial_hashes": {
+          "cognition/math_discovery/program_frontier.py": "1293bc73ec1fcafeeee4d719d0b162c944414a39b27476c86b9e289de886b55f",
+          "scripts/diagnostics/search_singer_difference_bases.py": "d50edbe24652bd2b7576cf93225cdd00d87de33798c17a55b103eb05db814322"
+        },
+        "status": "legacy_unattributed"
+      },
+      "modulus": 12883,
+      "multiplier": 711,
+      "needed_residual_to_beat_incumbent": 1495,
+      "polynomial": {
+        "constant": 5,
+        "linear": 1
+      },
+      "q": 113,
+      "ratio": 2.6517037339318508,
+      "shift": 8587,
+      "unit_multipliers_tested": 11880
+    },
+    {
+      "affine_representatives_covered": 176160852,
+      "basis_sha256": "e73d9f1952bb64c4667ccb021d54289745958fa28927fa32db62eb26d9bd09a3",
+      "basis_size": 512,
+      "beats_incumbent": false,
+      "best_residual": 1297,
+      "covered_through": 98839,
+      "elapsed_seconds": 20.118315,
+      "first_missing": 98840,
+      "implementation": {
+        "report_initial_hashes": {
+          "cognition/math_discovery/program_frontier.py": "1293bc73ec1fcafeeee4d719d0b162c944414a39b27476c86b9e289de886b55f",
+          "scripts/diagnostics/search_singer_difference_bases.py": "d50edbe24652bd2b7576cf93225cdd00d87de33798c17a55b103eb05db814322"
+        },
+        "status": "legacy_unattributed"
+      },
+      "modulus": 16257,
+      "multiplier": 1630,
+      "needed_residual_to_beat_incumbent": 1792,
+      "polynomial": {
+        "constant": 7,
+        "linear": 1
+      },
+      "q": 127,
+      "ratio": 2.6522324183773613,
+      "shift": 6258,
+      "unit_multipliers_tested": 10836
+    },
+    {
+      "affine_representatives_covered": 299030556,
+      "basis_sha256": "9efc1697b2d4bf3d20bed12bf28da39bac9a1c23d8e7c633301b50f8fcea357f",
+      "basis_size": 528,
+      "beats_incumbent": false,
+      "best_residual": 1399,
+      "covered_through": 105157,
+      "elapsed_seconds": 34.264498,
+      "first_missing": 105158,
+      "implementation": {
+        "report_initial_hashes": {
+          "cognition/math_discovery/program_frontier.py": "1293bc73ec1fcafeeee4d719d0b162c944414a39b27476c86b9e289de886b55f",
+          "scripts/diagnostics/search_singer_difference_bases.py": "d50edbe24652bd2b7576cf93225cdd00d87de33798c17a55b103eb05db814322"
+        },
+        "status": "legacy_unattributed"
+      },
+      "modulus": 17293,
+      "multiplier": 3599,
+      "needed_residual_to_beat_incumbent": 1881,
+      "polynomial": {
+        "constant": 3,
+        "linear": 1
+      },
+      "q": 131,
+      "ratio": 2.6511216561902677,
+      "shift": 10857,
+      "unit_multipliers_tested": 17292
+    },
+    {
+      "affine_representatives_covered": 294041664,
+      "basis_sha256": "f3c7d40ba96581f791764fa3f5bf3d1a3490cec323c7c28e77c0eb3957e16d1c",
+      "basis_size": 552,
+      "beats_incumbent": false,
+      "best_residual": 1661,
+      "covered_through": 115103,
+      "elapsed_seconds": 36.75614,
+      "first_missing": 115104,
+      "implementation": {
+        "cognition/math_discovery/program_frontier.py": "62fe50817237280882935e96e7565f9ab0e8b64c3c91fd6c9509a5a3e2ab787e",
+        "scripts/diagnostics/search_singer_difference_bases.py": "a4e7889ba70ddd3b117079dbb3b0f36eb0167bd2bddf98e1362a1f5d4f18e41d"
+      },
+      "modulus": 18907,
+      "multiplier": 1426,
+      "needed_residual_to_beat_incumbent": 2019,
+      "polynomial": {
+        "constant": 6,
+        "linear": 1
+      },
+      "q": 137,
+      "ratio": 2.6472290035880905,
+      "shift": 11702,
+      "unit_multipliers_tested": 15552
+    },
+    {
+      "affine_representatives_covered": 232597872,
+      "basis_sha256": "1e6b016026a559fb57deb989df87b50f92add6cb580ffd105d0ee5ba73ea12a6",
+      "basis_size": 560,
+      "beats_incumbent": false,
+      "best_residual": 1522,
+      "covered_through": 118288,
+      "elapsed_seconds": 26.534751,
+      "first_missing": 118289,
+      "implementation": {
+        "cognition/math_discovery/program_frontier.py": "62fe50817237280882935e96e7565f9ab0e8b64c3c91fd6c9509a5a3e2ab787e",
+        "scripts/diagnostics/search_singer_difference_bases.py": "a4e7889ba70ddd3b117079dbb3b0f36eb0167bd2bddf98e1362a1f5d4f18e41d"
+      },
+      "modulus": 19461,
+      "multiplier": 1574,
+      "needed_residual_to_beat_incumbent": 2066,
+      "polynomial": {
+        "constant": 7,
+        "linear": 1
+      },
+      "q": 139,
+      "ratio": 2.651156499391316,
+      "shift": 7329,
+      "unit_multipliers_tested": 11952
+    },
+    {
+      "affine_representatives_covered": 410364360,
+      "basis_sha256": "45c85fe4347ae1d7f9f57d0c97f99946c90225ecbcb8ec58d3096be3c197c389",
+      "basis_size": 600,
+      "beats_incumbent": false,
+      "best_residual": 1829,
+      "covered_through": 135935,
+      "elapsed_seconds": 48.473916,
+      "first_missing": 135936,
+      "implementation": {
+        "cognition/math_discovery/program_frontier.py": "62fe50817237280882935e96e7565f9ab0e8b64c3c91fd6c9509a5a3e2ab787e",
+        "scripts/diagnostics/search_singer_difference_bases.py": "a4e7889ba70ddd3b117079dbb3b0f36eb0167bd2bddf98e1362a1f5d4f18e41d"
+      },
+      "modulus": 22351,
+      "multiplier": 2783,
+      "needed_residual_to_beat_incumbent": 2308,
+      "polynomial": {
+        "constant": 6,
+        "linear": 1
+      },
+      "q": 149,
+      "ratio": 2.6483245668885864,
+      "shift": 2020,
+      "unit_multipliers_tested": 18360
+    },
+    {
+      "affine_representatives_covered": 300776112,
+      "basis_sha256": "c0f7ff1d3fe335c374d17c18afcc8893f3b6d3cbb3d9360c034824a2bdd0ce8a",
+      "basis_size": 608,
+      "beats_incumbent": false,
+      "best_residual": 2060,
+      "covered_through": 139778,
+      "elapsed_seconds": 34.650839,
+      "first_missing": 139779,
+      "implementation": {
+        "cognition/math_discovery/program_frontier.py": "62fe50817237280882935e96e7565f9ab0e8b64c3c91fd6c9509a5a3e2ab787e",
+        "scripts/diagnostics/search_singer_difference_bases.py": "a4e7889ba70ddd3b117079dbb3b0f36eb0167bd2bddf98e1362a1f5d4f18e41d"
+      },
+      "modulus": 22953,
+      "multiplier": 433,
+      "needed_residual_to_beat_incumbent": 2358,
+      "polynomial": {
+        "constant": 4,
+        "linear": 1
+      },
+      "q": 151,
+      "ratio": 2.6446508034168468,
+      "shift": 1717,
+      "unit_multipliers_tested": 13104
+    },
+    {
+      "affine_representatives_covered": 410208552,
+      "basis_sha256": "2b006fea72c14822968911c01417298ebef77ed952b14753e509771756df425b",
+      "basis_size": 632,
+      "beats_incumbent": false,
+      "best_residual": 1852,
+      "covered_through": 150694,
+      "elapsed_seconds": 52.193074,
+      "first_missing": 150695,
+      "implementation": {
+        "cognition/math_discovery/program_frontier.py": "62fe50817237280882935e96e7565f9ab0e8b64c3c91fd6c9509a5a3e2ab787e",
+        "scripts/diagnostics/search_singer_difference_bases.py": "a4e7889ba70ddd3b117079dbb3b0f36eb0167bd2bddf98e1362a1f5d4f18e41d"
+      },
+      "modulus": 24807,
+      "multiplier": 2743,
+      "needed_residual_to_beat_incumbent": 2511,
+      "polynomial": {
+        "constant": 3,
+        "linear": 1
+      },
+      "q": 157,
+      "ratio": 2.6505633933666903,
+      "shift": 18526,
+      "unit_multipliers_tested": 16536
+    },
+    {
+      "affine_representatives_covered": 381105648,
+      "basis_sha256": "3064ab0d0431b2fbca9a84f6c76bcd6d249e46465d3dab96bcd90420954e1d76",
+      "basis_size": 656,
+      "beats_incumbent": false,
+      "best_residual": 2216,
+      "covered_through": 162614,
+      "elapsed_seconds": 47.750457,
+      "first_missing": 162615,
+      "implementation": {
+        "cognition/math_discovery/program_frontier.py": "62fe50817237280882935e96e7565f9ab0e8b64c3c91fd6c9509a5a3e2ab787e",
+        "scripts/diagnostics/search_singer_difference_bases.py": "a4e7889ba70ddd3b117079dbb3b0f36eb0167bd2bddf98e1362a1f5d4f18e41d"
+      },
+      "modulus": 26733,
+      "multiplier": 1093,
+      "needed_residual_to_beat_incumbent": 2669,
+      "polynomial": {
+        "constant": 4,
+        "linear": 1
+      },
+      "q": 163,
+      "ratio": 2.6463650116226156,
+      "shift": 9133,
+      "unit_multipliers_tested": 14256
+    },
+    {
+      "affine_representatives_covered": 787167192,
+      "basis_sha256": "5ed5277ec1debdaba5d10e0c59fa24da912ce9a7e35d5a9fc3ddb271a534e26b",
+      "basis_size": 672,
+      "beats_incumbent": false,
+      "best_residual": 2004,
+      "covered_through": 170346,
+      "elapsed_seconds": 95.765771,
+      "first_missing": 170347,
+      "implementation": {
+        "cognition/math_discovery/program_frontier.py": "62fe50817237280882935e96e7565f9ab0e8b64c3c91fd6c9509a5a3e2ab787e",
+        "scripts/diagnostics/search_singer_difference_bases.py": "a4e7889ba70ddd3b117079dbb3b0f36eb0167bd2bddf98e1362a1f5d4f18e41d"
+      },
+      "modulus": 28057,
+      "multiplier": 2405,
+      "needed_residual_to_beat_incumbent": 2776,
+      "polynomial": {
+        "constant": 3,
+        "linear": 1
+      },
+      "q": 167,
+      "ratio": 2.650980944665563,
+      "shift": 17356,
+      "unit_multipliers_tested": 28056
+    },
+    {
+      "affine_representatives_covered": 906160506,
+      "basis_sha256": "714667fa1879271ce28f68e65d5fb594327f60995f819adbd071d20375977799",
+      "basis_size": 696,
+      "beats_incumbent": false,
+      "best_residual": 2294,
+      "covered_through": 182912,
+      "elapsed_seconds": 115.234373,
+      "first_missing": 182913,
+      "implementation": {
+        "cognition/math_discovery/program_frontier.py": "62fe50817237280882935e96e7565f9ab0e8b64c3c91fd6c9509a5a3e2ab787e",
+        "scripts/diagnostics/search_singer_difference_bases.py": "a4e7889ba70ddd3b117079dbb3b0f36eb0167bd2bddf98e1362a1f5d4f18e41d"
+      },
+      "modulus": 30103,
+      "multiplier": 1412,
+      "needed_residual_to_beat_incumbent": 2941,
+      "polynomial": {
+        "constant": 5,
+        "linear": 1
+      },
+      "q": 173,
+      "ratio": 2.6483554933519944,
+      "shift": 3177,
+      "unit_multipliers_tested": 30102
+    },
+    {
+      "affine_representatives_covered": 889686252,
+      "basis_sha256": "654afc82ddcf03543c5ebaf99c8f02ed66124e6b845bd32f5d333f3ca4c9eacb",
+      "basis_size": 720,
+      "beats_incumbent": false,
+      "best_residual": 2395,
+      "covered_through": 195721,
+      "elapsed_seconds": 99.64187,
+      "first_missing": 195722,
+      "implementation": {
+        "cognition/math_discovery/program_frontier.py": "62fe50817237280882935e96e7565f9ab0e8b64c3c91fd6c9509a5a3e2ab787e",
+        "scripts/diagnostics/search_singer_difference_bases.py": "a4e7889ba70ddd3b117079dbb3b0f36eb0167bd2bddf98e1362a1f5d4f18e41d"
+      },
+      "modulus": 32221,
+      "multiplier": 9431,
+      "needed_residual_to_beat_incumbent": 3111,
+      "polynomial": {
+        "constant": 4,
+        "linear": 1
+      },
+      "q": 179,
+      "ratio": 2.648668257366353,
+      "shift": 11852,
+      "unit_multipliers_tested": 27612
+    },
+    {
+      "affine_representatives_covered": 709196904,
+      "basis_sha256": "c9b8f878d4712c88c2d038933296c031005ef2fdea7b6882d30ec20373bbb2c4",
+      "basis_size": 728,
+      "beats_incumbent": false,
+      "best_residual": 2053,
+      "covered_through": 199711,
+      "elapsed_seconds": 86.362736,
+      "first_missing": 199712,
+      "implementation": {
+        "cognition/math_discovery/program_frontier.py": "62fe50817237280882935e96e7565f9ab0e8b64c3c91fd6c9509a5a3e2ab787e",
+        "scripts/diagnostics/search_singer_difference_bases.py": "a4e7889ba70ddd3b117079dbb3b0f36eb0167bd2bddf98e1362a1f5d4f18e41d"
+      },
+      "modulus": 32943,
+      "multiplier": 4411,
+      "needed_residual_to_beat_incumbent": 3168,
+      "polynomial": {
+        "constant": 11,
+        "linear": 1
+      },
+      "q": 181,
+      "ratio": 2.6537546755061063,
+      "shift": 12961,
+      "unit_multipliers_tested": 21528
+    },
+    {
+      "affine_representatives_covered": 1029777840,
+      "basis_sha256": "f27a4f5a53736bcd0a094f5f15f5b0d54e990ac06f29b224da9a548d33e50ce3",
+      "basis_size": 768,
+      "beats_incumbent": false,
+      "best_residual": 2444,
+      "covered_through": 222482,
+      "elapsed_seconds": 125.868386,
+      "first_missing": 222483,
+      "implementation": {
+        "cognition/math_discovery/program_frontier.py": "62fe50817237280882935e96e7565f9ab0e8b64c3c91fd6c9509a5a3e2ab787e",
+        "scripts/diagnostics/search_singer_difference_bases.py": "a4e7889ba70ddd3b117079dbb3b0f36eb0167bd2bddf98e1362a1f5d4f18e41d"
+      },
+      "modulus": 36673,
+      "multiplier": 4936,
+      "needed_residual_to_beat_incumbent": 3463,
+      "polynomial": {
+        "constant": 1,
+        "linear": 1
+      },
+      "q": 191,
+      "ratio": 2.651108853749966,
+      "shift": 3157,
+      "unit_multipliers_tested": 28080
+    },
+    {
+      "affine_representatives_covered": 800681112,
+      "basis_sha256": "97a2fcf4a4f3013a0675c46585de79f3ad15316e24290d4031f93a5e70aa5dfa",
+      "basis_size": 776,
+      "beats_incumbent": false,
+      "best_residual": 2851,
+      "covered_through": 227509,
+      "elapsed_seconds": 99.912852,
+      "first_missing": 227510,
+      "implementation": {
+        "cognition/math_discovery/program_frontier.py": "62fe50817237280882935e96e7565f9ab0e8b64c3c91fd6c9509a5a3e2ab787e",
+        "scripts/diagnostics/search_singer_difference_bases.py": "a4e7889ba70ddd3b117079dbb3b0f36eb0167bd2bddf98e1362a1f5d4f18e41d"
+      },
+      "modulus": 37443,
+      "multiplier": 1564,
+      "needed_residual_to_beat_incumbent": 3524,
+      "polynomial": {
+        "constant": 4,
+        "linear": 1
+      },
+      "q": 193,
+      "ratio": 2.6468227630555274,
+      "shift": 13698,
+      "unit_multipliers_tested": 21384
+    },
+    {
+      "affine_representatives_covered": 1440762552,
+      "basis_sha256": "61b6f5580296758ac359bba3a456ee07ce9f46380fa58bbb06ce60cdd1d495f8",
+      "basis_size": 792,
+      "beats_incumbent": false,
+      "best_residual": 2463,
+      "covered_through": 236505,
+      "elapsed_seconds": 178.071288,
+      "first_missing": 236506,
+      "implementation": {
+        "cognition/math_discovery/program_frontier.py": "62fe50817237280882935e96e7565f9ab0e8b64c3c91fd6c9509a5a3e2ab787e",
+        "scripts/diagnostics/search_singer_difference_bases.py": "a4e7889ba70ddd3b117079dbb3b0f36eb0167bd2bddf98e1362a1f5d4f18e41d"
+      },
+      "modulus": 39007,
+      "multiplier": 10581,
+      "needed_residual_to_beat_incumbent": 3646,
+      "polynomial": {
+        "constant": 4,
+        "linear": 1
+      },
+      "q": 197,
+      "ratio": 2.6522229973996323,
+      "shift": 1061,
+      "unit_multipliers_tested": 36936
+    },
+    {
+      "affine_representatives_covered": 1056000132,
+      "basis_sha256": "418afda94966522150998e5279ba50c5217559a887cca65dccd6a70cbaee4eee",
+      "basis_size": 800,
+      "beats_incumbent": false,
+      "best_residual": 2444,
+      "covered_through": 241250,
+      "elapsed_seconds": 133.444976,
+      "first_missing": 241251,
+      "implementation": {
+        "cognition/math_discovery/program_frontier.py": "62fe50817237280882935e96e7565f9ab0e8b64c3c91fd6c9509a5a3e2ab787e",
+        "scripts/diagnostics/search_singer_difference_bases.py": "a4e7889ba70ddd3b117079dbb3b0f36eb0167bd2bddf98e1362a1f5d4f18e41d"
+      },
+      "modulus": 39801,
+      "multiplier": 5249,
+      "needed_residual_to_beat_incumbent": 3708,
+      "polynomial": {
+        "constant": 3,
+        "linear": 1
+      },
+      "q": 199,
+      "ratio": 2.6528497409326426,
+      "shift": 27369,
+      "unit_multipliers_tested": 26532
+    }
+  ],
+  "schema_version": "1.0",
+  "search": "exhaustive affine Singer representatives",
+  "truth_scope": "exact for each recorded Singer affine orbit; does not exclude non-Singer, mixed-shell, or non-affine constructions"
+}

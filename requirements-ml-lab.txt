@@ -1,0 +1,5 @@
+# Optional real-training dependencies, installed into the Atlas interpreter.
+torch==2.9.0
+numpy==2.2.3
+scipy==1.16.3
+scikit-learn==1.7.2

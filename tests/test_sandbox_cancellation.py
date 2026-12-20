@@ -49,6 +49,7 @@ async def test_cancelling_subprocess_experiment_kills_and_reaps_child(monkeypatc
     started = asyncio.Event()
 
     class Process:
+        pid = 424242  # fake: killpg is always patched in these tests
         returncode = None
         killed = False
         reaped = False
@@ -73,6 +74,8 @@ async def test_cancelling_subprocess_experiment_kills_and_reaps_child(monkeypatc
         return proc
 
     monkeypatch.setattr(asyncio, "create_subprocess_exec", create_process)
+    killed_groups = []
+    monkeypatch.setattr("sandbox.executor.os.killpg", lambda pgid, sig: killed_groups.append(pgid))
     executor = SandboxExecutor({"use_docker": False, "require_isolation": False})
     code = "print(1)" if language == "python" else "echo 1"
     task = asyncio.create_task(executor.execute(code, language=language))
@@ -81,6 +84,7 @@ async def test_cancelling_subprocess_experiment_kills_and_reaps_child(monkeypatc
     with pytest.raises(asyncio.CancelledError):
         await task
 
+    assert killed_groups == [proc.pid], "helpers forked by the experiment were left alive"
     assert proc.killed, "cancelled experiment left its process alive"
     assert proc.reaped, "cancelled experiment did not reap its child"
     assert not Path(invocation["cwd"]).exists()
@@ -92,6 +96,7 @@ async def test_cancelling_docker_experiment_kills_named_container_and_cli(monkey
     commands = []
 
     class Process:
+        pid = 424242  # fake: killpg is always patched in these tests
         returncode = None
         killed = False
         reaped = False
@@ -119,6 +124,8 @@ async def test_cancelling_docker_experiment_kills_named_container_and_cli(monkey
         return proc
 
     monkeypatch.setattr(asyncio, "create_subprocess_exec", create_process)
+    killed_groups = []
+    monkeypatch.setattr("sandbox.executor.os.killpg", lambda pgid, sig: killed_groups.append(pgid))
     monkeypatch.setattr("sandbox.executor.subprocess.run", lambda *a, **k: SimpleNamespace(stdout="sha256:test"))
     monkeypatch.setattr(SandboxExecutor, "_docker_available", staticmethod(lambda: True))
     executor = SandboxExecutor({"use_docker": True, "require_isolation": True})

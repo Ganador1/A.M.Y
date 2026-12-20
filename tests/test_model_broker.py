@@ -217,6 +217,7 @@ async def test_direct_ollama_clients_share_transport_limit():
     for _ in range(12):
         client = OllamaCloudClient.__new__(OllamaCloudClient)
         client.base_url = "https://example.invalid/api"
+        client.config = {}
         client._request_gate = gate
         client._get_http = lambda http=FakeHttp(): _async_value(http)
         client._total_timeout = lambda: 1.0
@@ -285,6 +286,7 @@ def test_release_config_pins_current_model_and_role_specific_thinking():
 @pytest.mark.asyncio
 async def test_ollama_chat_accepts_native_json_schema():
     client = OllamaCloudClient.__new__(OllamaCloudClient)
+    client.config = {}
     client._keys = ["secret"]
     client._key_failures = {}
     client._pick_key = lambda: (0, "secret")

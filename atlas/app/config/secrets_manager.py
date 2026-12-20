@@ -25,7 +25,10 @@ class SecretsManager:
             key_file: Archivo donde se almacena la clave de cifrado
             password: Contraseña para derivar la clave (opcional)
         """
+        if key_file == ".secrets.key":
+            key_file = os.getenv("ATLAS_RUNTIME_KEY_PATH", key_file)
         self.key_file = Path(key_file)
+        self.key_file.parent.mkdir(parents=True, exist_ok=True)
         self.cipher = None
         self._initialize_cipher(password)
     

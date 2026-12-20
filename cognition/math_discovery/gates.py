@@ -38,6 +38,13 @@ class DiscoveryGatekeeper:
         self.ledger = CampaignLedger(store)
 
     def computational(self, results: tuple[ToolResult, ...]) -> GateDecision:
+        # Direct ToolResult callers must also provide a successful execution.
+        invalid = [item for item in results
+                   if item.status in {VerificationStatus.PROVEN, VerificationStatus.DISPROVEN}
+                   and (type(item.exit_code) is not int or item.exit_code != 0 or not item.evidence_hashes)]
+        if invalid:
+            return GateDecision(False, None, "decisive status without retained successful execution", (),
+                                tuple(item.tool_name for item in invalid))
         verified_counterexamples = [
             item
             for item in results

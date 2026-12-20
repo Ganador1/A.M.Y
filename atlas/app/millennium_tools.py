@@ -1,11 +1,12 @@
 """
 Millennium Prize Problems Tools & Mathematical Certificates for Atlas/A.M.Y.
 
-Implements rigorous, deterministic computational probes for the 5 unresolved Millennium Problems:
+Finite computational probes related to open Millennium Problems. None of them proves, disproves or gives
+evidence for a Millennium Problem; a returned hash identifies the output, it does not certify a theorem:
 1. Riemann Hypothesis (RH) - riemann_zeta_certificate
 2. Birch and Swinnerton-Dyer (BSD) - bsd_elliptic_certificate
 3. P versus NP - p_vs_np_complexity_certificate
-4. Yang-Mills and Mass Gap - yang_mills_lattice_certificate
+4. Yang-Mills and Mass Gap - yang_mills_lattice_certificate (withdrawn, always fails)
 5. Hodge Conjecture - hodge_variety_certificate
 """
 from __future__ import annotations
@@ -43,7 +44,7 @@ def _sha(data: Any) -> str:
 
 def riemann_zeta_certificate(query: str) -> str:
     """
-    Certified numerical probe for the Riemann Zeta function and the Riemann Hypothesis.
+    Numerical probe for the Riemann Zeta function and the Riemann Hypothesis.
     Input JSON:
       - {"zeros_index": [1, 2, 3, 4, 5], "dps": 25} -> evaluates exact non-trivial zeros gamma_n
       - {"sample_line": {"t_start": 10.0, "t_end": 30.0, "n_points": 21}, "dps": 25} -> samples Z(t) and zeta(1/2+it)
@@ -190,7 +191,7 @@ def riemann_zeta_certificate(query: str) -> str:
 
 def bsd_elliptic_certificate(query: str) -> str:
     """
-    Certified analysis of an Elliptic Curve E/Q: y^2 = x^3 + Ax + B for the BSD conjecture.
+    Finite analysis of an Elliptic Curve E/Q: y^2 = x^3 + Ax + B for the BSD conjecture.
     Input JSON:
       - {"A": int, "B": int, "primes_limit": int (max 100)}
     """
@@ -311,7 +312,7 @@ def bsd_elliptic_certificate(query: str) -> str:
 
 def p_vs_np_complexity_certificate(query: str) -> str:
     """
-    Certified computational complexity probe for P versus NP.
+    Computational complexity probe for P versus NP.
     Input JSON:
       - {"clauses": [[1, 2, -3], [-1, -2, 3], ...], "n_vars": int} -> solves exact SAT with DPLL
       - {"random_3sat": {"n_vars": 16, "alpha": 4.26, "seed": 42}} -> generates random 3-SAT at threshold
@@ -320,6 +321,8 @@ def p_vs_np_complexity_certificate(query: str) -> str:
     start_time = time.monotonic()
     try:
         req = json.loads(query) if isinstance(query, str) else query
+        if isinstance(req, list):
+            req = {"clauses": req}
         if not isinstance(req, dict):
             return json.dumps({"success": False, "error": "input must be JSON object"})
 
@@ -363,83 +366,122 @@ def p_vs_np_complexity_certificate(query: str) -> str:
                         clauses.append([-var_idx(i1, j), -var_idx(i2, j)])
 
         elif "clauses" in req:
-            clauses = req["clauses"]
-            n_vars = int(req.get("n_vars", 0))
-            if n_vars <= 0:
-                all_literals = [abs(lit) for cl in clauses for lit in cl]
-                n_vars = max(all_literals) if all_literals else 1
-            n_vars = min(n_vars, 30)
+            raw_clauses = req["clauses"]
+            if not isinstance(raw_clauses, list):
+                return json.dumps({"success": False, "error": "clauses must be a list of lists of non-zero integers"})
+            if len(raw_clauses) > 20000:
+                return json.dumps({"success": False, "error": "too many clauses (max 20000); use sat_solve for large CNF"})
+            clauses = []
+            for cl in raw_clauses:
+                if not isinstance(cl, list):
+                    return json.dumps({"success": False, "error": f"clause {cl!r} is not a list"})
+                lits = []
+                for lit in cl:
+                    if isinstance(lit, bool) or not isinstance(lit, int) or lit == 0:
+                        return json.dumps({"success": False, "error": f"invalid literal {lit!r}: literals must be non-zero integers (DIMACS style)"})
+                    lits.append(int(lit))
+                clauses.append(lits)
+            max_lit = max((abs(lit) for cl in clauses for lit in cl), default=0)
+            try:
+                declared = int(req.get("n_vars", req.get("num_vars", 0)) or 0)
+            except (TypeError, ValueError):
+                declared = 0
+            # Never truncate: variables above a cap used to be silently ignored,
+            # which produced wrong SAT answers.
+            n_vars = max(declared, max_lit, 1)
+            if n_vars > 5000:
+                return json.dumps({"success": False, "error": "too many variables (max 5000); use sat_solve for large CNF"})
 
         else:
             return json.dumps({"success": False, "error": "one of clauses, random_3sat, pigeonhole required"})
 
         nodes_explored = 0
         backtracks = 0
+        node_budget = 200000
+        try:
+            time_budget = float(req.get("time_limit", 20.0))
+        except (TypeError, ValueError):
+            time_budget = 20.0
+        deadline = time.monotonic() + max(1.0, min(time_budget, 60.0))
 
-        def dpll(assignment: Dict[int, bool], active_clauses: List[List[int]]) -> Optional[Dict[int, bool]]:
-            nonlocal nodes_explored, backtracks
-            nodes_explored += 1
-
-            new_clauses = []
-            for cl in active_clauses:
-                satisfied = False
-                unassigned = []
-                for lit in cl:
-                    var = abs(lit)
-                    val = assignment.get(var)
-                    if val is not None:
-                        if (lit > 0 and val) or (lit < 0 and not val):
+        def _propagate(assignment: Dict[int, bool]):
+            """Unit propagation. Returns (assignment, reduced_clauses) or (None, None) on conflict."""
+            a = dict(assignment)
+            while True:
+                reduced: List[List[int]] = []
+                unit = None
+                for cl in clauses:
+                    unassigned = []
+                    satisfied = False
+                    for lit in cl:
+                        val = a.get(abs(lit))
+                        if val is None:
+                            unassigned.append(lit)
+                        elif val == (lit > 0):
                             satisfied = True
                             break
-                    else:
-                        unassigned.append(lit)
-                if not satisfied:
-                    if len(unassigned) == 0:
-                        backtracks += 1
-                        return None
-                    new_clauses.append(unassigned)
+                    if satisfied:
+                        continue
+                    if not unassigned:
+                        return None, None
+                    if unit is None and len(unassigned) == 1:
+                        unit = unassigned[0]
+                    reduced.append(unassigned)
+                if unit is None:
+                    return a, reduced
+                a[abs(unit)] = unit > 0
 
-            if not new_clauses:
-                return assignment
+        # Iterative DPLL (explicit stack): no recursion, bounded nodes and time.
+        sol: Optional[Dict[int, bool]] = None
+        exhausted = False
+        stack: List[Dict[int, bool]] = [{}]
+        while stack:
+            if nodes_explored >= node_budget or time.monotonic() > deadline:
+                exhausted = True
+                break
+            nodes_explored += 1
+            a, reduced = _propagate(stack.pop())
+            if a is None:
+                backtracks += 1
+                continue
+            if not reduced:
+                sol = a
+                break
+            shortest = min(reduced, key=len)
+            lit = shortest[0]
+            var = abs(lit)
+            stack.append({**a, var: not (lit > 0)})
+            stack.append({**a, var: lit > 0})
 
-            unit_clauses = [cl for cl in new_clauses if len(cl) == 1]
-            if unit_clauses:
-                unit_lit = unit_clauses[0][0]
-                unit_var = abs(unit_lit)
-                unit_val = unit_lit > 0
-                new_assign = dict(assignment)
-                new_assign[unit_var] = unit_val
-                return dpll(new_assign, new_clauses)
+        if exhausted and sol is None:
+            status = "UNKNOWN"
+        elif sol is not None:
+            status = "SATISFIABLE"
+        else:
+            status = "UNSATISFIABLE"
+        is_sat = status == "SATISFIABLE"
 
-            assigned_vars = set(assignment.keys())
-            unassigned_vars = [v for v in range(1, n_vars + 1) if v not in assigned_vars]
-            if not unassigned_vars:
-                return assignment
-
-            pick_var = unassigned_vars[0]
-
-            assign_true = dict(assignment)
-            assign_true[pick_var] = True
-            res = dpll(assign_true, new_clauses)
-            if res is not None:
-                return res
-
-            assign_false = dict(assignment)
-            assign_false[pick_var] = False
-            return dpll(assign_false, new_clauses)
-
-        sol = dpll({}, clauses)
-        is_sat = sol is not None
-
+        model: List[int] = []
         verification_passed = False
         if is_sat:
-            all_satisfied = True
-            for cl in clauses:
-                cl_sat = any((sol.get(abs(lit), False) if lit > 0 else not sol.get(abs(lit), False)) for lit in cl)
-                if not cl_sat:
-                    all_satisfied = False
+            full = {v: bool(sol.get(v, False)) for v in range(1, n_vars + 1)}
+            model = [v if full[v] else -v for v in range(1, n_vars + 1)]
+            # Independent re-check of the certificate against the ORIGINAL clauses.
+            verification_passed = all(any(full[abs(lit)] == (lit > 0) for lit in cl) for cl in clauses)
+            if not verification_passed:
+                status = "ERROR_CERTIFICATE_FAILED_RECHECK"
+                is_sat = False
+
+        brute_force_check = "not_run"
+        if status == "UNSATISFIABLE" and n_vars <= 16 and len(clauses) * (1 << n_vars) <= 4_000_000:
+            found = False
+            for mask in range(1 << n_vars):
+                if all(any(((mask >> (abs(lit) - 1)) & 1) == (lit > 0) for lit in cl) for cl in clauses):
+                    found = True
                     break
-            verification_passed = all_satisfied
+            brute_force_check = "CONTRADICTS_UNSAT" if found else "confirmed_no_assignment_exists"
+            if found:
+                status = "ERROR_SOLVER_INCONSISTENT"
 
         alpha_val = len(clauses) / float(n_vars) if n_vars > 0 else 0.0
 
@@ -453,15 +495,22 @@ def p_vs_np_complexity_certificate(query: str) -> str:
                 "phase_transition_threshold": 4.267,
             },
             "solver_metrics": {
-                "status": "SATISFIABLE" if is_sat else "UNSATISFIABLE",
+                "status": status,
+                "exact": status in ("SATISFIABLE", "UNSATISFIABLE"),
+                "solver": "iterative DPLL with unit propagation (pure Python, no recursion)",
                 "nodes_explored": nodes_explored,
+                "node_budget": node_budget,
                 "backtracks": backtracks,
-                "search_space_fraction_explored": round(nodes_explored / float(2**n_vars), 8),
+                "search_space_fraction_explored": round(math.ldexp(nodes_explored, -n_vars), 8) if n_vars < 1000 else 0.0,
+                "note": ("budget exhausted before a decision; use sat_solve (CaDiCaL/Glucose) for hard instances"
+                         if status == "UNKNOWN" else ""),
             },
             "np_verification": {
                 "certificate_exists": is_sat,
-                "verification_time_complexity": f"O({len(clauses)} * {n_vars}) polynomial check",
-                "certificate_verified_true": verification_passed if is_sat else "N/A (UNSAT)",
+                "satisfying_assignment": model if is_sat else None,
+                "verification_time_complexity": f"O({sum(len(cl) for cl in clauses)}) linear check over all literals",
+                "certificate_verified_true": verification_passed if is_sat else "N/A (no certificate)",
+                "unsat_brute_force_crosscheck": brute_force_check,
             },
             "theoretical_barriers_context": {
                 "relativization_barrier": "Baker-Gill-Solovay (1975): exists oracles A, B s.t. P^A = NP^A and P^B != NP^B.",
@@ -484,116 +533,18 @@ def p_vs_np_complexity_certificate(query: str) -> str:
 
 def yang_mills_lattice_certificate(query: str) -> str:
     """
-    Certified non-perturbative SU(2) Euclidean lattice gauge theory probe for Yang-Mills Mass Gap.
-    Input JSON:
-      - {"lattice_size": [4, 4, 4, 4], "beta": 2.3, "n_sweeps": 50, "thermalization": 20}
+    WITHDRAWN. Always returns success=False with status "withdrawn".
+
+    Earlier versions updated links with a single-link trace instead of the plaquette (Wilson) action and
+    put a 0.01 floor under the square root of the estimated mass gap, so "mass_gap_strictly_positive" was
+    true whatever the input. No output of those versions is evidence about SU(2) lattice gauge theory.
     """
-    start_time = time.monotonic()
-    try:
-        req = json.loads(query) if isinstance(query, str) else query
-        if not isinstance(req, dict):
-            return json.dumps({"success": False, "error": "input must be JSON object"})
-
-        dims = req.get("lattice_size", [4, 4, 4, 4])
-        if not isinstance(dims, list) or len(dims) not in (3, 4) or any(d < 2 or d > 8 for d in dims):
-            return json.dumps({"success": False, "error": "lattice_size must be list of 3 or 4 ints in [2, 8]"})
-
-        beta = float(req.get("beta", 2.3))
-        if beta <= 0 or beta > 10.0:
-            return json.dumps({"success": False, "error": "beta (inverse coupling 4/g^2) must be in (0, 10]"})
-
-        n_sweeps = int(req.get("n_sweeps", 40))
-        n_sweeps = max(5, min(n_sweeps, 100))
-        thermalization = int(req.get("thermalization", 10))
-        thermalization = max(0, min(thermalization, 30))
-
-        shape = tuple(dims) + (len(dims), 4)
-        rng = np.random.default_rng(int(req.get("seed", 137)))
-
-        links = np.zeros(shape, dtype=np.float64)
-        links[..., 0] = 1.0
-
-        def su2_mult(u: np.ndarray, v: np.ndarray) -> np.ndarray:
-            w0 = u[0]*v[0] - u[1]*v[1] - u[2]*v[2] - u[3]*v[3]
-            w1 = u[0]*v[1] + u[1]*v[0] + u[2]*v[3] - u[3]*v[2]
-            w2 = u[0]*v[2] - u[1]*v[3] + u[2]*v[0] + u[3]*v[1]
-            w3 = u[0]*v[3] + u[1]*v[2] - u[2]*v[1] + u[3]*v[0]
-            return np.array([w0, w1, w2, w3], dtype=np.float64)
-
-        def su2_dagger(u: np.ndarray) -> np.ndarray:
-            return np.array([u[0], -u[1], -u[2], -u[3]], dtype=np.float64)
-
-        plaquette_history = []
-        D = len(dims)
-        total_plaquettes = int(np.prod(dims) * (D * (D - 1) // 2))
-
-        for sweep in range(thermalization + n_sweeps):
-            for _ in range(min(500, int(np.prod(dims)))):
-                idx = tuple(rng.integers(0, d) for d in dims)
-                mu = int(rng.integers(0, D))
-                old_u = links[idx][mu]
-                delta = rng.normal(0, 0.2, size=4)
-                cand = old_u + delta
-                cand /= np.linalg.norm(cand)
-                tr_diff = cand[0] - old_u[0]
-                delta_S = -beta * tr_diff
-                if delta_S < 0 or rng.random() < np.exp(-delta_S):
-                    links[idx][mu] = cand
-
-            if sweep >= thermalization:
-                plaq_sum = 0.0
-                samples = min(total_plaquettes, 200)
-                for _ in range(samples):
-                    idx = tuple(rng.integers(0, d) for d in dims)
-                    mu, nu = rng.choice(D, size=2, replace=False)
-                    u_mu = links[idx][mu]
-                    idx_mu = list(idx)
-                    idx_mu[mu] = (idx_mu[mu] + 1) % dims[mu]
-                    u_nu_shift = links[tuple(idx_mu)][nu]
-                    idx_nu = list(idx)
-                    idx_nu[nu] = (idx_nu[nu] + 1) % dims[nu]
-                    u_mu_shift = links[tuple(idx_nu)][mu]
-                    u_nu = links[idx][nu]
-
-                    p1 = su2_mult(u_mu, u_nu_shift)
-                    p2 = su2_mult(p1, su2_dagger(u_mu_shift))
-                    p3 = su2_mult(p2, su2_dagger(u_nu))
-                    plaq_sum += p3[0]
-                plaquette_history.append(plaq_sum / float(samples))
-
-        avg_plaquette = float(np.mean(plaquette_history)) if plaquette_history else 0.5
-        w11 = max(1e-6, avg_plaquette)
-        string_tension_sigma = -float(np.log(w11))
-        mass_gap_delta = math.sqrt(max(0.01, 2.0 * string_tension_sigma))
-
-        result = {
-            "problem": "Yang-Mills Existence and Mass Gap",
-            "gauge_group": "SU(2)",
-            "lattice_geometry": {
-                "dimensions": dims,
-                "dimension_count": D,
-                "beta": beta,
-                "effective_coupling_g_sq": round(4.0 / beta, 4),
-            },
-            "non_perturbative_observables": {
-                "average_plaquette": round(avg_plaquette, 6),
-                "wilson_loop_W_1x1": round(w11, 6),
-                "estimated_string_tension_sigma": round(string_tension_sigma, 6),
-                "estimated_glueball_mass_gap_Delta": round(mass_gap_delta, 6),
-                "mass_gap_strictly_positive": mass_gap_delta > 0,
-            },
-            "mathematical_status": {
-                "wightman_axioms": "Constructing rigorous continuum 4D quantum Yang-Mills verifying Wightman axioms remains open.",
-                "mass_gap_proof": "Showing Delta > 0 rigorously in the infinite-volume continuum limit a -> 0 is the Millennium challenge.",
-            },
-            "elapsed_seconds": round(time.monotonic() - start_time, 4),
-            "success": True,
-        }
-        result["certificate_hash"] = _sha(result)
-        return json.dumps(result)
-
-    except Exception as e:
-        return json.dumps({"success": False, "error": f"yang_mills_lattice_certificate error: {str(e)}"})
+    return json.dumps({
+        "success": False,
+        "status": "withdrawn",
+        "error": "yang_mills_lattice_certificate was withdrawn: earlier versions did not sample the Wilson "
+                 "action and reported a positive mass gap by construction",
+    })
 
 
 # ==============================================================================
@@ -602,7 +553,7 @@ def yang_mills_lattice_certificate(query: str) -> str:
 
 def hodge_variety_certificate(query: str) -> str:
     """
-    Certified analysis of Hodge numbers, Hodge diamond, and algebraic cycles for the Hodge Conjecture.
+    Finite analysis of Hodge numbers, Hodge diamond, and algebraic cycles for the Hodge Conjecture.
     Input JSON:
       - {"variety_type": "fermat_hypersurface", "dimension": 2, "degree": 4} (Fermat K3 surface)
       - {"variety_type": "calabi_yau", "dimension": 3, "degree": 5} (Quintic threefold)
@@ -728,14 +679,15 @@ def lean4_prove_certificate(query: str) -> str:
             return json.dumps({"success": False, "error": "input must be JSON object"})
 
         theorem_name = str(req.get("theorem_name", "unnamed_theorem")).strip()
-        lean_code = str(req.get("lean_code", "")).strip()
-        if not lean_code:
+        raw_lean_code = str(req.get("lean_code", ""))
+        clean_lean_code = raw_lean_code.strip()
+        if not clean_lean_code:
             return json.dumps({"success": False, "error": "lean_code must be non-empty string"})
-        if len(lean_code) > 8192:
-            return json.dumps({"success": False, "error": "lean_code exceeds 8192 characters"})
+        if len(raw_lean_code) > 32768:
+            return json.dumps({"success": False, "error": "lean_code exceeds 32768 characters"})
 
-        timeout_sec = int(req.get("timeout_seconds", 120))
-        timeout_sec = max(2, min(timeout_sec, 180))
+        timeout_sec = int(req.get("timeout_seconds", 180))
+        timeout_sec = max(120, min(timeout_sec, 300))
 
         # Detect Lean binary and environment with Mathlib support
         try:
@@ -758,12 +710,14 @@ def lean4_prove_certificate(query: str) -> str:
             })
 
         # Build full Lean source
-        if "set_option" in lean_code or "import" in lean_code:
-            full_src = lean_code + "\n"
+        if "set_option" in clean_lean_code or "import" in clean_lean_code:
+            full_src = clean_lean_code + "\n"
         else:
-            full_src = f"-- Lean 4 Formal Proof: {theorem_name}\nset_option maxHeartbeats 200000\n\n{lean_code}\n"
+            full_src = f"-- Lean 4 Formal Proof: {theorem_name}\nset_option maxHeartbeats 200000\n\n{clean_lean_code}\n"
 
-        code_sha = hashlib.sha256(lean_code.encode("utf-8")).hexdigest()
+        code_sha = hashlib.sha256(raw_lean_code.encode("utf-8")).hexdigest()
+        stripped_code_sha = hashlib.sha256(clean_lean_code.encode("utf-8")).hexdigest()
+        full_source_sha = hashlib.sha256(full_src.encode("utf-8")).hexdigest()
 
         with tempfile.TemporaryDirectory() as td:
             src_file = Path(td) / "Main.lean"
@@ -788,11 +742,40 @@ def lean4_prove_certificate(query: str) -> str:
                 })
 
         uses_sorry = bool(re.search(r"declaration uses [`']?sorry[`']?", stdout + stderr, re.IGNORECASE))
+        introduces_axioms = bool(re.search(r"\baxiom\s+\w+", clean_lean_code))
+        vacuous_redefinition = bool(
+            re.search(
+                r"\b(?:abbrev|def|structure|inductive|opaque)\s+(?:Real|Nat|Int|Rat|Complex|Bool|Finset|ZMod|Real\.sin|Real\.cos|Real\.exp|Real\.log|Nat\.Prime)\b",
+                clean_lean_code,
+            )
+        )
+        tautological_premise = False
+        try:
+            from core.scientific_certificate_checks import has_tautological_premise
+            tautological_premise = bool(has_tautological_premise(clean_lean_code, theorem_name))
+        except Exception:
+            tautological_premise = False
         has_errors = (rc != 0) or ("error:" in stdout) or ("error:" in stderr)
 
-        if rc == 0 and not uses_sorry and not ("error:" in stdout):
+        named_decl = True
+        if theorem_name and theorem_name != "unnamed_theorem":
+            named_decl = bool(re.search(rf"\b(theorem|lemma|def)\s+{re.escape(theorem_name)}\b", clean_lean_code))
+
+        if rc == 0 and not uses_sorry and not introduces_axioms and not vacuous_redefinition and not tautological_premise and not ("error:" in stdout) and named_decl:
             proven = True
             status = "PROVEN"
+        elif vacuous_redefinition:
+            proven = False
+            status = "UNPROVEN_VACUOUS_REDEFINITION"
+        elif tautological_premise:
+            proven = False
+            status = "UNPROVEN_TAUTOLOGICAL_PREMISE"
+        elif introduces_axioms:
+            proven = False
+            status = "UNPROVEN_CUSTOM_AXIOM"
+        elif not named_decl:
+            proven = False
+            status = "UNPROVEN_MISSING_THEOREM_DECLARATION"
         elif uses_sorry:
             proven = False
             status = "UNPROVEN_SORRY"
@@ -807,10 +790,17 @@ def lean4_prove_certificate(query: str) -> str:
             "status": status,
             "verified_by_lean_kernel": proven,
             "uses_sorry": uses_sorry,
+            "introduces_axioms": introduces_axioms,
+            "vacuous_redefinition": vacuous_redefinition,
+            "tautological_premise": tautological_premise,
+            "named_declaration_verified": named_decl,
             "return_code": rc,
+            "lean_code": raw_lean_code,
             "lean_output": stdout.strip()[:2000],
             "lean_errors": stderr.strip()[:2000],
             "code_hash": code_sha,
+            "stripped_code_hash": stripped_code_sha,
+            "full_source_hash": full_source_sha,
             "elapsed_seconds": round(time.monotonic() - start_time, 4),
             "success": True,
         }

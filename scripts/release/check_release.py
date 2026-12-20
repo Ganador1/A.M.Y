@@ -20,6 +20,10 @@ PUBLIC_DOCS = [
     'docs/RESULTS.md', 'docs/EVIDENCE.md', 'docs/research/AUTOCORRELATION.md',
     'docs/ENGLISH_MANUALS.md', 'atlas/README.md',
     'release_evidence/autocorrelation/README.md', 'release_evidence/runtime/README.md',
+    'release_evidence/research_2026/README.md', 'release_evidence/research_2026/covering_arrays/README.md',
+    'release_evidence/research_2026/agent_evaluations/README.md', 'formal/lean/README.md',
+    'docs/README.md', 'docs/GLOSSARY.md', 'docs/INSIDE_A_RUN.md', 'docs/TESTING.md',
+    'docs/experiments/CATALOG.md', 'docs/experiments/LESSONS.md', 'release_evidence/traces/README.md',
 ]
 
 

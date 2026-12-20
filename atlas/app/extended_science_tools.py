@@ -144,6 +144,29 @@ def lean4_prove_certificate(query: str) -> str:
     return l4c(query)
 
 
+def math_repository_discovery(query: str) -> str:
+    """Discover, audit, and kernel-verify mathematical repositories and formal Lean 4 lemmas."""
+    import asyncio, json
+    try:
+        from app.services.theorem_proving.math_repo_discovery import math_repo_discovery_service
+    except ImportError:
+        from atlas.app.services.theorem_proving.math_repo_discovery import math_repo_discovery_service
+    payload = json.loads(query) if isinstance(query, str) else query
+    if not isinstance(payload, dict):
+        return json.dumps({"success": False, "error": "query must be JSON object"})
+    try:
+        loop = asyncio.get_event_loop()
+        if loop.is_running():
+            import concurrent.futures
+            with concurrent.futures.ThreadPoolExecutor() as executor:
+                res = executor.submit(asyncio.run, math_repo_discovery_service.process_request(payload)).result()
+        else:
+            res = loop.run_until_complete(math_repo_discovery_service.process_request(payload))
+    except Exception:
+        res = asyncio.run(math_repo_discovery_service.process_request(payload))
+    return json.dumps(res)
+
+
 # ── PySCF: real quantum chemistry ─────────────────────────────────────────────
 
 def h2_rhf_certificate(query: str) -> str:
@@ -572,7 +595,7 @@ EXTENDED_TOOLS = [
     {
         "name": "riemann_zeta_certificate",
         "domain": "mathematics",
-        "description": "Certified numerical and analytical probe for the Riemann Hypothesis. Evaluate zeta zeros on critical line, sample Z(t), test Li's criterion lambda_n > 0, or probe off-line values. Input JSON string.",
+        "description": "Finite numerical probe related to the Riemann Hypothesis (proves nothing about it). Evaluate zeta zeros on critical line, sample Z(t), test Li's criterion lambda_n > 0, or probe off-line values. Input JSON string.",
         "function": riemann_zeta_certificate,
         "input_format": '{"zeros_index": [1, 2]} OR {"li_criterion_n": 5} OR {"sample_line": {"t_start": 10, "t_end": 30}}',
         "output_format": "JSON with exact zeros, critical line alignment, Li coefficient, and SHA-256 certificate",
@@ -581,7 +604,7 @@ EXTENDED_TOOLS = [
     {
         "name": "bsd_elliptic_certificate",
         "domain": "mathematics",
-        "description": "Certified arithmetic analysis of elliptic curves E/Q: y^2 = x^3 + Ax + B for Birch and Swinnerton-Dyer conjecture. Computes discriminant, j-invariant, bad primes, torsion subgroup, Frobenius traces a_p, and real period. Input JSON string.",
+        "description": "Finite arithmetic analysis of elliptic curves E/Q: y^2 = x^3 + Ax + B for Birch and Swinnerton-Dyer conjecture. Computes discriminant, j-invariant, bad primes, torsion subgroup, Frobenius traces a_p, and real period. Input JSON string.",
         "function": bsd_elliptic_certificate,
         "input_format": '{"A": -1, "B": 0, "primes_limit": 50}',
         "output_format": "JSON invariants, torsion structure, partial BSD Euler product, and certificate hash",
@@ -590,25 +613,16 @@ EXTENDED_TOOLS = [
     {
         "name": "p_vs_np_complexity_certificate",
         "domain": "mathematics",
-        "description": "Certified Boolean complexity analyzer for P versus NP. Exact DPLL solver with decision tree metrics, random 3-SAT phase transition generation, polynomial-time certificate verification, and theoretical barriers. Input JSON string.",
+        "description": "Boolean satisfiability probe (says nothing about P versus NP). Exact DPLL solver with decision tree metrics, random 3-SAT phase transition generation, polynomial-time certificate verification, and theoretical barriers. Input JSON string.",
         "function": p_vs_np_complexity_certificate,
         "input_format": '{"random_3sat": {"n_vars": 16, "alpha": 4.26, "seed": 42}} OR {"clauses": [[1, -2], [-1, 2]]}',
         "output_format": "JSON SAT/UNSAT status, decision tree nodes explored, poly-time verification, barrier notes",
         "evidence_grade": "real_local",
     },
     {
-        "name": "yang_mills_lattice_certificate",
-        "domain": "physics",
-        "description": "Certified non-perturbative SU(2) Euclidean lattice gauge theory probe for Yang-Mills Mass Gap. Wilson plaquette action, Creutz ratios, string tension sigma, and glueball mass gap Delta > 0. Input JSON string.",
-        "function": yang_mills_lattice_certificate,
-        "input_format": '{"lattice_size": [4, 4, 4, 4], "beta": 2.3, "n_sweeps": 50, "thermalization": 15}',
-        "output_format": "JSON average plaquette, Wilson loops, string tension, estimated mass gap Delta, and certificate hash",
-        "evidence_grade": "real_local",
-    },
-    {
         "name": "hodge_variety_certificate",
         "domain": "mathematics",
-        "description": "Certified complex algebraic geometry probe for the Hodge Conjecture. Computes Hodge diamond, Betti numbers, rational Hodge classes, Lefschetz (1,1) verification, and Shioda character conditions for Fermat varieties and Calabi-Yau/K3 manifolds. Input JSON string.",
+        "description": "Finite algebraic-geometry probe related to the Hodge Conjecture (proves nothing about it). Computes Hodge diamond, Betti numbers, rational Hodge classes, Lefschetz (1,1) verification, and Shioda character conditions for Fermat varieties and Calabi-Yau/K3 manifolds. Input JSON string.",
         "function": hodge_variety_certificate,
         "input_format": '{"variety_type": "k3_surface"} OR {"variety_type": "fermat_hypersurface", "dimension": 2, "degree": 4}',
         "output_format": "JSON Hodge diamond, Betti numbers, Euler char, rational Hodge class dimensions, and status",
@@ -628,6 +642,22 @@ EXTENDED_TOOLS = [
         "output_format": "JSON proof status, verified_by_lean_kernel, AST errors/diagnostics, and certificate hash",
         "evidence_grade": "real_local",
     },
+    {
+        "name": "math_repository_discovery",
+        "domain": "mathematics",
+        "description": (
+            "Zero-Trust mathematical repository and formal lemma discovery service. "
+            "Searches Lean Reservoir and open-source repositories for packages and lemmas. "
+            "Enforces strict OSI permissive license verification (Apache-2.0, MIT, BSD) "
+            "and passes candidate lemmas through the Lean 4 kernel for formal proof verification "
+            "before certifying them for AMY's knowledge base. "
+            "Input JSON: {'action': 'search_packages'|'search_lemmas'|'verify_and_ingest_lemma', 'query': str}."
+        ),
+        "function": math_repository_discovery,
+        "input_format": '{"action": "search_packages", "query": "harmonic analysis carleson"} OR {"action": "verify_and_ingest_lemma", "theorem_name": "t", "lean_code": "..."}',
+        "output_format": "JSON list of verified packages, certified lemma records, license audit, and verification seal",
+        "evidence_grade": "real_local",
+    },
 ]
 
 
@@ -642,8 +672,19 @@ def register_extended_tools(registry):
             return 0
 
     from .population_selection_certificate import TOOL_DESCRIPTOR
+    try:  # exact SAT / CP-SAT / MILP / SMT / graph / background-job solvers (run in A.M.Y's main venv)
+        from .math_solver_tools import MATH_SOLVER_TOOLS
+    except Exception:
+        MATH_SOLVER_TOOLS = []
+    extra_tools = [*EXTENDED_TOOLS, TOOL_DESCRIPTOR, *MATH_SOLVER_TOOLS]
+    try:  # optional ML architecture labs require numpy and POSIX fcntl
+        from .ml_architecture_lab import TOOL_DESCRIPTOR as ML_ARCHITECTURE_TOOL
+        from .ml_code_architecture_lab import TOOL_DESCRIPTOR as ML_CODE_ARCHITECTURE_TOOL
+        extra_tools.extend((ML_ARCHITECTURE_TOOL, ML_CODE_ARCHITECTURE_TOOL))
+    except Exception:
+        pass
     count = 0
-    for spec in [*EXTENDED_TOOLS, TOOL_DESCRIPTOR]:
+    for spec in extra_tools:
         registry.register_tool(ToolDescriptor(
             name=spec["name"],
             domain=spec["domain"],

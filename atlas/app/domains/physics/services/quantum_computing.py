@@ -10,6 +10,8 @@ Ethics & Safety:
 
 Ver ETHICS_AND_SAFETY.md para detalles.
 """
+from __future__ import annotations
+
 
 import logging
 from typing import Dict, Any, List, Optional
@@ -276,14 +278,14 @@ class QuantumComputingService(BaseService):
 
     def create_grover_search_qiskit(self, n_qubits: int = 3, target_state: str = "11") -> Dict[str, Any]:
         """Implement Grover's search algorithm using Qiskit"""
+        if type(n_qubits) is not int or n_qubits != 2:
+            return {"error": "This implementation requires exactly two qubits"}
+        if not isinstance(target_state, str) or len(target_state) != 2 or set(target_state) - {'0', '1'}:
+            return {"error": "target_state must be exactly two binary digits"}
         if not self.qiskit_available:
             return {"error": "Qiskit not available"}
 
         try:
-            # Restrict to a robust 2-qubit implementation (no MCX needed)
-            if n_qubits != 2:
-                n_qubits = 2
-
             qc = QuantumCircuit(n_qubits)
 
             # Initialize equal superposition
@@ -292,7 +294,7 @@ class QuantumComputingService(BaseService):
 
             # Oracle: flip phase of target state
             # Map arbitrary target to '11' using X gates on qubits where target bit is '0'
-            target = target_state[:2] if len(target_state) >= 2 else (target_state + '1')[:2]
+            target = target_state
             for i, bit in enumerate(reversed(target)):
                 if bit == '0':
                     qc.x(i)
@@ -307,9 +309,7 @@ class QuantumComputingService(BaseService):
             for q in range(n_qubits):
                 qc.h(q)
                 qc.x(q)
-            qc.h(1)
             qc.cz(0, 1)
-            qc.h(1)
             for q in range(n_qubits):
                 qc.x(q)
                 qc.h(q)
@@ -335,7 +335,7 @@ class QuantumComputingService(BaseService):
                 "results": {
                     "probabilities": probabilities,
                     "most_likely_state": most_likely,
-                    "success_probability": float(max(probabilities))
+                    "success_probability": float(probabilities[int(target, 2)])
                 }
             }
 
@@ -770,8 +770,9 @@ class QuantumComputingService(BaseService):
                 target_state = "1" * n_qubits
             
             # Create oracle for target state
+            # Qiskit uses little-endian ordering (q0 is rightmost bit in string)
             oracle = QuantumCircuit(n_qubits)
-            for i, bit in enumerate(target_state):
+            for i, bit in enumerate(reversed(target_state)):
                 if bit == '0':
                     oracle.x(i)
             
@@ -780,7 +781,7 @@ class QuantumComputingService(BaseService):
                 oracle.mcz(list(range(n_qubits-1)), n_qubits-1)
             
             # Restore qubits
-            for i, bit in enumerate(target_state):
+            for i, bit in enumerate(reversed(target_state)):
                 if bit == '0':
                     oracle.x(i)
             
@@ -799,8 +800,8 @@ class QuantumComputingService(BaseService):
             for _ in range(optimal_iterations):
                 grover_circuit.compose(grover_op, inplace=True)
             
-            # Measure
-            grover_circuit.measure_all()
+            # Measure to existing classical register
+            grover_circuit.measure(range(n_qubits), range(n_qubits))
             
             # Simulate
             backend = Aer.get_backend('qasm_simulator')
@@ -1162,32 +1163,22 @@ class QuantumComputingService(BaseService):
         Returns:
             Resultado de la búsqueda con probabilidades
         """
+        from app.domains.physics.quantum.input_contracts import validate_grover_input
         try:
+            num_qubits = validate_grover_input(database_size, marked_items, max_iterations)
             if not self.qiskit_available:
                 return {"error": "Qiskit not available"}
-            
-            # Validaciones de seguridad
-            if database_size <= 0 or database_size & (database_size - 1) != 0:
-                return {"error": "Database size must be a positive power of 2"}
-            
-            num_qubits = int(np.log2(database_size))
-            if num_qubits > self.max_qubits:
-                return {"error": f"Database too large. Max qubits: {self.max_qubits}"}
-            
-            if not marked_items or any(item >= database_size or item < 0 for item in marked_items):
-                return {"error": "Invalid marked items"}
-            
+
             # Número óptimo de iteraciones Grover
             M = len(marked_items)  # Número de elementos marcados
             N = database_size      # Tamaño total de la base
             optimal_iterations = int(np.pi / 4 * np.sqrt(N / M))
             
-            iterations = min(optimal_iterations, max_iterations or self.max_grover_iterations)
+            iterations = min(optimal_iterations, self.max_grover_iterations if max_iterations is None else max_iterations)
             
             # Crear circuito cuántico
             from qiskit import QuantumCircuit, QuantumRegister, ClassicalRegister
-            from qiskit.providers.aer import Aer
-            from qiskit import execute
+            from qiskit_aer import Aer
             
             qreg = QuantumRegister(num_qubits, 'q')
             creg = ClassicalRegister(num_qubits, 'c')
@@ -1210,7 +1201,7 @@ class QuantumComputingService(BaseService):
             # Simulación
             backend = Aer.get_backend('qasm_simulator')
             shots = 8192
-            job = execute(qc, backend, shots=shots)
+            job = backend.run(qc, shots=shots)
             result = job.result()
             counts = result.get_counts(qc)
             
@@ -1244,13 +1235,17 @@ class QuantumComputingService(BaseService):
                 "theoretical_success_probability": theoretical_success_prob,
                 "found_items": found_items,
                 "total_measurements": shots,
-                "quantum_speedup": f"√{database_size} = {np.sqrt(database_size):.1f}x",
+                "quantum_speedup": None,
+                "advantage_verified": False,
+                "comparison_scope": "No matched classical benchmark was executed",
                 "circuit_depth": qc.depth(),
                 "circuit_size": qc.size(),
                 "all_results": dict(counts)
             }
             
-        except QuantumError as e:
+        except ImportError as e:
+            return {"error": f"Grover backend unavailable: {e}"}
+        except (QuantumError, ValueError) as e:
             logger.error(f"Grover search failed: {str(e)}")
             return {"error": f"Grover search failed: {str(e)}"}
     
@@ -1285,6 +1280,8 @@ class QuantumComputingService(BaseService):
                         
         except QuantumError as e:
             logger.error(f"Oracle application failed: {str(e)}")
+
+            raise
     
     def _apply_grover_diffuser(self, qc: 'QuantumCircuit', qreg: 'QuantumRegister'):
         """Aplica el operador difusor de Grover (amplificación de amplitud)"""
@@ -1313,6 +1310,8 @@ class QuantumComputingService(BaseService):
             
         except QuantumError as e:
             logger.error(f"Diffuser application failed: {str(e)}")
+
+            raise
     
     async def simulate_shor_algorithm(self, N: int, a: Optional[int] = None) -> Dict[str, Any]:
         """
@@ -1478,7 +1477,7 @@ class QuantumComputingService(BaseService):
     async def simulate_noisy_circuit(self, circuit_type: str, noise_model: str = "depolarizing", 
                                    noise_strength: float = 0.01, shots: int = 8192) -> Dict[str, Any]:
         """
-        Simula circuitos cuánticos con modelos de ruido realistas
+        Apply a post-circuit population channel to a single ideal sample
         
         Args:
             circuit_type: Tipo de circuito ("bell", "grover", "random")
@@ -1489,17 +1488,18 @@ class QuantumComputingService(BaseService):
         Returns:
             Comparación entre simulación ideal y ruidosa
         """
+        from app.domains.physics.quantum.finite_noise_model import (
+            post_circuit_population_noise, validate_noise_parameters)
         try:
+            # Validate before circuit construction, backend execution or RNG use.
+            if type(shots) is not int or not 1 <= shots <= 100000:
+                raise ValueError("Shots must be an integer between 1 and 100000")
+            if not isinstance(circuit_type, str) or circuit_type not in {"bell", "grover", "random"}:
+                raise ValueError("Invalid circuit type. Use 'bell', 'grover', or 'random'")
+            validate_noise_parameters(3 if circuit_type == 'random' else 2, noise_model, noise_strength)
             if not self.qiskit_available:
                 return {"error": "Qiskit not available"}
-            
-            # Validaciones
-            if noise_strength < 0 or noise_strength > 1:
-                return {"error": "Noise strength must be between 0 and 1"}
-            
-            if shots <= 0 or shots > 100000:
-                return {"error": "Shots must be between 1 and 100000"}
-            
+
             # Crear circuito base
             if circuit_type == "bell":
                 qc = self._create_bell_circuit()
@@ -1514,7 +1514,7 @@ class QuantumComputingService(BaseService):
             ideal_result = self._simulate_ideal_circuit(qc, shots)
             
             # Simulación con ruido
-            noisy_result = self._simulate_noisy_circuit_impl(qc, noise_model, noise_strength, shots)
+            noisy_result = post_circuit_population_noise(ideal_result, qc.num_qubits, noise_model, noise_strength)
             
             # Calcular métricas de comparación
             fidelity = self._calculate_fidelity(ideal_result, noisy_result)
@@ -1534,19 +1534,21 @@ class QuantumComputingService(BaseService):
                 "noisy_results": noisy_result,
                 "comparison_metrics": {
                     "fidelity": fidelity,
+                    "fidelity_kind": "classical_population_fidelity_not_quantum_state_fidelity",
+                    "noise_scope": "post_circuit_computational_basis_populations",
                     "total_variation_distance": total_variation_distance,
                     "noise_impact": f"{(1 - fidelity) * 100:.1f}% degradation"
                 },
                 "noise_analysis": self._analyze_noise_impact(noise_model, noise_strength)
             }
             
-        except QuantumError as e:
+        except (QuantumError, ValueError) as e:
             logger.error(f"Noisy circuit simulation failed: {str(e)}")
             return {"error": f"Noisy circuit simulation failed: {str(e)}"}
     
     def _create_bell_circuit(self) -> 'QuantumCircuit':
         """Crear circuito de Bell para test de ruido"""
-        qc = QuantumCircuit(2, 2)
+        qc = QuantumCircuit(2)
         qc.h(0)
         qc.cx(0, 1)
         qc.measure_all()
@@ -1554,7 +1556,7 @@ class QuantumComputingService(BaseService):
     
     def _create_simple_grover_circuit(self) -> 'QuantumCircuit':
         """Crear circuito simple de Grover para test de ruido"""
-        qc = QuantumCircuit(2, 2)
+        qc = QuantumCircuit(2)
         # Superposición inicial
         qc.h([0, 1])
         # Oracle simple (marca estado |11⟩)
@@ -1571,7 +1573,7 @@ class QuantumComputingService(BaseService):
     def _create_random_circuit(self) -> 'QuantumCircuit':
         """Crear circuito aleatorio para test de ruido"""
         import random
-        qc = QuantumCircuit(3, 3)
+        qc = QuantumCircuit(3)
         
         # Secuencia aleatoria de gates
         gates = ['h', 'x', 'y', 'z', 'cx', 'cz']
@@ -1603,57 +1605,16 @@ class QuantumComputingService(BaseService):
             logger.error(f"Ideal simulation failed: {str(e)}")
             return {}
     
-    def _simulate_noisy_circuit_impl(self, qc: 'QuantumCircuit', noise_model: str, 
-                                   noise_strength: float, shots: int) -> Dict[str, float]:
-        """Simular circuito con modelo de ruido específico"""
+    def _simulate_noisy_circuit_impl(self, qc: 'QuantumCircuit', noise_model: str,
+                                     noise_strength: float, shots: int) -> Dict[str, float]:
+        """Apply a bounded post-circuit population channel; no fabricated noise samples."""
+        from app.domains.physics.quantum.finite_noise_model import post_circuit_population_noise, validate_noise_parameters
         try:
-            # Implementación simplificada de ruido
-            # En una implementación real usaríamos qiskit-aer con NoiseModel
-            
-            # Simular ruido agregando errores aleatorios
-            import random
-            
-            # Ejecutar simulación ideal primero
-            ideal_probs = self._simulate_ideal_circuit(qc, shots)
-            
-            # Aplicar ruido según el modelo
-            noisy_probs = {}
-            
-            for state, prob in ideal_probs.items():
-                if noise_model == "depolarizing":
-                    # Ruido despolarizante: mezcla con estado completamente mixto
-                    uniform_prob = 1.0 / (2 ** qc.num_qubits)
-                    noisy_prob = (1 - noise_strength) * prob + noise_strength * uniform_prob
-                    
-                elif noise_model == "amplitude_damping":
-                    # Decaimiento de amplitud: reduce probabilidades de estados excitados
-                    zero_state = "0" * qc.num_qubits
-                    if state == zero_state:
-                        noisy_prob = prob + noise_strength * (1 - prob)
-                    else:
-                        noisy_prob = prob * (1 - noise_strength)
-                        
-                elif noise_model == "phase_damping":
-                    # Ruido de fase: mantiene poblaciones pero afecta coherencias
-                    # Simplificado: pequeña redistribución aleatoria
-                    noise_factor = random.uniform(1 - noise_strength, 1 + noise_strength)
-                    noisy_prob = prob * noise_factor
-                    
-                else:
-                    noisy_prob = prob
-                
-                noisy_probs[state] = max(0, noisy_prob)
-            
-            # Renormalizar probabilidades
-            total_prob = sum(noisy_probs.values())
-            if total_prob > 0:
-                noisy_probs = {state: prob/total_prob for state, prob in noisy_probs.items()}
-            
-            return noisy_probs
-            
-        except QuantumError as e:
-            logger.error(f"Noisy simulation failed: {str(e)}")
-            return {}
+            validate_noise_parameters(qc.num_qubits, noise_model, noise_strength)
+            ideal = self._simulate_ideal_circuit(qc, shots)
+            return post_circuit_population_noise(ideal, qc.num_qubits, noise_model, noise_strength)
+        except ValueError as exc:
+            raise QuantumError(str(exc)) from exc
     
     def _calculate_fidelity(self, ideal_probs: Dict[str, float], 
                           noisy_probs: Dict[str, float]) -> float:

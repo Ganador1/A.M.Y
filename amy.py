@@ -2,7 +2,7 @@
 A.M.Y — Autonomous Mind Yield
 Entry point: starts the cognitive heartbeat and never stops.
 """
-__version__ = "1.1.0rc1"
+__version__ = "1.3.0"
 
 import asyncio
 import hashlib
@@ -115,7 +115,12 @@ class AMY:
         )
 
         # --- Cognition ---
-        self.goal_stack = GoalStack(config["mission"])
+        goal_stack_path = (
+            Path(memory_config["knowledge_graph_path"]).with_name("goal_stack.json")
+            if memory_config.get("namespace_by_mission") and memory_config.get("knowledge_graph_path")
+            else None
+        )
+        self.goal_stack = GoalStack(config["mission"], state_path=goal_stack_path)
         self.curiosity = CuriosityModule(config["curiosity"])
         self.reflection = ReflectionModule(
             episodic_memory=self.episodic_memory,

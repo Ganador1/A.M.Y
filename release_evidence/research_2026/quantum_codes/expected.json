@@ -1,0 +1,15 @@
+{
+ "c23_invariant_23_1.py": [
+  "candidates 2051 unique 2051",
+  "max_d 7"
+ ],
+ "cyclic_gf4_21_9.py": [
+  "SUMMARY iso_count 12 best_d 3 found False"
+ ],
+ "c7_invariant_14_3.py": [
+  "SCAN_END pairs 86580"
+ ],
+ "psl32_invariant_23_14.py": [
+  "STATS {1: 875, 2: 7146}"
+ ]
+}

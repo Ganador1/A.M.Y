@@ -5,6 +5,7 @@ Covers: debounced (not per-write) saves, atomic write, flush() on shutdown,
 corrupt-file backup instead of silent wipe, evidence-weighted confidence, and
 source dedup/cap.
 """
+import asyncio
 import json
 
 import pytest
@@ -69,6 +70,8 @@ async def test_heartbeat_stop_flushes_debounced_facts(tmp_path):
     assert "d|e|f" not in json.loads(path.read_text())["facts"]
 
     hb = Heartbeat.__new__(Heartbeat)
+    hb._stop_cleanup_lock = asyncio.Lock()
+    hb._operator_stop_callback = None
     hb.ctx = CognitiveContext()
     hb._running = True
     hb.semantic_memory = m

@@ -56,9 +56,10 @@ Versión: 4.1
 Última actualización: 2024
 """
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
+from pydantic import ConfigDict, Field
 from ..quantum.quantum_computing_service import QuantumComputingService
-from app.domains.models import BaseResponse
+from app.models.advanced_models import BaseResponse
 from app.models.advanced_models import QuantumComputingRequest
 import logging
 import datetime
@@ -69,6 +70,12 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter()
 service = QuantumComputingService()
+
+class GroverRequest(QuantumComputingRequest):
+    """Strict request for the implemented Qiskit Grover simulation."""
+    model_config = ConfigDict(extra="forbid")
+    qubits: int = Field(..., strict=True, ge=1, le=20)
+    shots: int = Field(default=8192, strict=True, ge=1, le=100000)
 
 @router.get("/", response_model=BaseResponse)
 async def get_quantum_computing_home():
@@ -366,9 +373,9 @@ async def create_bell_state(framework: str = "qiskit"):
 
         # Crear estado de Bell
         if framework.lower() == "qiskit":
-            result = service.create_bell_state_qiskit()
+            result = await service.process_request({"operation": "create_bell_state_qiskit"})
         else:
-            result = service.create_bell_state_cirq()
+            result = await service.process_request({"operation": "create_bell_state_cirq"})
 
         if "error" in result:
             logger.error("❌ Error en creación de estado de Bell: %s", result["error"])
@@ -382,7 +389,7 @@ async def create_bell_state(framework: str = "qiskit"):
             "bell_state_definition": "Estado |Φ⁺⟩ = (|00⟩ + |11⟩)/√2",
             "entanglement": "Entrelazamiento máximo entre dos qubits",
             "measurement_correlation": "Mediciones siempre dan resultados correlacionados",
-            "no_local_hidden_variables": "Viola las desigualdades de Bell",
+            "no_local_hidden_variables": "Ideal Bell states can violate Bell inequalities; no Bell test was performed",
             "quantum_superposition": "Superposición coherente de estados clásicos"
         }
 
@@ -413,8 +420,10 @@ async def create_bell_state(framework: str = "qiskit"):
 
 @router.post("/grover-search", response_model=BaseResponse)
 async def grover_search(
+    http_request: Request,
     n_qubits: int = 2,
-    target_state: str = "11"
+    target_state: str = "11",
+    request: GroverRequest | None = None
 ):
     """
     🔍 Implementa el algoritmo de búsqueda de Grover de forma intuitiva
@@ -436,6 +445,12 @@ async def grover_search(
         POST /grover-search?n_qubits=2&target_state=11
         Response: {"success": true, "message": "Búsqueda de Grover completada", "data": {...}}
     """
+    # Keep the original query API and the previously documented JSON API.
+    # An explicit mixture is ambiguous and must not silently discard either.
+    if request is not None:
+        if any(key in http_request.query_params for key in ("n_qubits", "target_state")):
+            raise HTTPException(status_code=422, detail="Use either query parameters or a JSON Grover request")
+        return await grover_quantum_search(request)
     start_time = datetime.datetime.now()
 
     try:
@@ -456,7 +471,8 @@ async def grover_search(
         logger.info("🔍 Iniciando búsqueda de Grover: %d qubits, estado objetivo |%s⟩", n_qubits, target_state)
 
         # Ejecutar algoritmo de Grover
-        result = service.create_grover_search_qiskit(n_qubits, target_state)
+        result = await service.process_request({"operation": "create_grover_search_qiskit",
+                                                "n_qubits": n_qubits, "target_state": target_state})
         if "error" in result:
             logger.error("❌ Error en algoritmo de Grover: %s", result["error"])
             raise HTTPException(status_code=400, detail=result["error"])
@@ -471,7 +487,7 @@ async def grover_search(
             "oracle": f"Oráculo marca el estado |{target_state}⟩",
             "diffusion_operator": "Operador de difusión amplifica la amplitud marcada",
             "optimal_iterations": "Número óptimo de iteraciones: π√N/4",
-            "probability_amplification": f"Probabilidad del estado objetivo: ~{0.81 if target_state else 'baja'}"
+            "probability_amplification": "See the computed target success_probability in results"
         }
 
         result["metadata"] = {
@@ -535,7 +551,8 @@ async def quantum_fourier_transform(n_qubits: int = 3):
         logger.info("🌊 Ejecutando Transformada de Fourier Cuántica para %d qubits", n_qubits)
 
         # Ejecutar QFT
-        result = service.create_quantum_fourier_transform_qiskit(n_qubits)
+        result = await service.process_request({"operation": "create_quantum_fourier_transform_qiskit",
+                                                "n_qubits": n_qubits})
         if "error" in result:
             logger.error("❌ Error en QFT: %s", result["error"])
             raise HTTPException(status_code=400, detail=result["error"])
@@ -770,9 +787,9 @@ async def quick_bell_state(framework: str = "qiskit"):
 
         # Crear estado de Bell
         if framework.lower() == "qiskit":
-            result = service.create_bell_state_qiskit()
+            result = await service.process_request({"operation": "create_bell_state_qiskit"})
         else:
-            result = service.create_bell_state_cirq()
+            result = await service.process_request({"operation": "create_bell_state_cirq"})
 
         if "error" in result:
             logger.error("❌ Error en estado de Bell rápido: %s", result["error"])
@@ -781,15 +798,31 @@ async def quick_bell_state(framework: str = "qiskit"):
         # Calcular tiempo de ejecución
         execution_time = (datetime.datetime.now() - start_time).total_seconds()
 
+        # The target state's textbook probabilities are not backend measurements.
+        from math import isfinite, isclose, fsum
+        from numbers import Real
+        probabilities = result.get("results", {}).get("probabilities")
+        if isinstance(probabilities, list) and len(probabilities) == 4:
+            probabilities = {format(i, "02b"): value for i, value in enumerate(probabilities)}
+        if (not isinstance(probabilities, dict) or not probabilities
+                or any(not isinstance(key, str) or len(key) != 2 or set(key) - {"0", "1"}
+                       for key in probabilities)
+                or any(isinstance(value, bool) or not isinstance(value, Real)
+                       or not isfinite(value) or not 0 <= value <= 1 for value in probabilities.values())
+                or not isclose(fsum(probabilities.values()), 1.0, rel_tol=0, abs_tol=1e-10)):
+            raise HTTPException(status_code=502, detail="Bell backend returned invalid probabilities")
+        probabilities = {key: float(value) for key, value in probabilities.items()}
+
         response_data = {
             "framework": framework,
             "bell_state": "|Φ⁺⟩ = (|00⟩ + |11⟩)/√2",
-            "entanglement": "Máximo (concurrencia = 1.0)",
-            "measurement_probabilities": {"00": 0.5, "11": 0.5},
+            "entanglement": "Ideal target is maximally entangled; concurrence was not measured",
+            "entanglement_verified": False,
+            "measurement_probabilities": probabilities,
             "quick_facts": [
-                "Entrelazamiento perfecto entre 2 qubits",
-                "Probabilidades iguales para estados 00 y 11",
-                "Viola desigualdades de Bell",
+                "El estado objetivo ideal tiene entrelazamiento máximo",
+                "El estado ideal predice probabilidades iguales para 00 y 11",
+                "Este endpoint no ejecuta un test de desigualdad de Bell",
                 "Fundamental para computación cuántica"
             ],
             "metadata": {
@@ -818,8 +851,7 @@ async def quick_bell_state(framework: str = "qiskit"):
         ) from e
 
 
-@router.post("/grover-search")
-async def grover_quantum_search(request: QuantumComputingRequest) -> BaseResponse:
+async def grover_quantum_search(request: GroverRequest) -> BaseResponse:
     """
     🔍 Algoritmo de Grover para Búsqueda Cuántica
     
@@ -830,9 +862,11 @@ async def grover_quantum_search(request: QuantumComputingRequest) -> BaseRespons
     ```json
     {
         "qubits": 3,
-        "database_size": 8,
-        "marked_items": [3, 7],
-        "max_iterations": 50,
+        "parameters": {
+            "database_size": 8,
+            "marked_items": [3, 7],
+            "max_iterations": 50
+        },
         "shots": 8192
     }
     ```
@@ -846,24 +880,23 @@ async def grover_quantum_search(request: QuantumComputingRequest) -> BaseRespons
         logger.info("🔍 Iniciando algoritmo de Grover - Base de datos: %d elementos", 
                    request.qubits)
         
-        # Parámetros del algoritmo Grover
+        from ..quantum.input_contracts import validate_grover_input
+        if request.framework != "qiskit" or request.shots != 8192:
+            raise HTTPException(status_code=501, detail="Grover currently supports only qiskit with 8192 shots")
+        if set(request.parameters) - {"database_size", "marked_items", "max_iterations"}:
+            raise HTTPException(status_code=422, detail="Unsupported Grover parameters")
+        if not 1 <= request.qubits <= 20:
+            raise HTTPException(status_code=422, detail="Grover supports 1..20 qubits")
         database_size = request.parameters.get("database_size", 2 ** request.qubits)
-        marked_items = request.parameters.get("marked_items", [database_size - 1])
+        marked_items = request.parameters.get("marked_items", [database_size - 1] if type(database_size) is int else [])
         max_iterations = request.parameters.get("max_iterations", 50)
-        
-        # Validaciones específicas para Grover
-        if database_size <= 0 or database_size & (database_size - 1) != 0:
-            raise HTTPException(
-                status_code=400,
-                detail="Database size must be a positive power of 2"
-            )
-        
-        if not marked_items or any(item >= database_size or item < 0 for item in marked_items):
-            raise HTTPException(
-                status_code=400,
-                detail="Invalid marked items for database size"
-            )
-        
+        try:
+            validate_grover_input(database_size, marked_items, max_iterations)
+            if database_size != 2 ** request.qubits:
+                raise ValueError("database_size must match the declared qubits")
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+
         # Ejecutar algoritmo de Grover
         result = await service.simulate_grover_search(
             database_size=database_size,
@@ -883,13 +916,13 @@ async def grover_quantum_search(request: QuantumComputingRequest) -> BaseRespons
             "algorithm_info": {
                 "description": "Algoritmo de Grover para búsqueda cuántica",
                 "complexity": "O(√N) vs O(N) clásico",
-                "advantage": "Ventaja cuadrática",
+                "advantage": "Theoretical query complexity; no measured quantum advantage",
                 "discovery_year": 1996,
                 "inventor": "Lov Grover"
             },
             "performance": {
                 "execution_time_seconds": execution_time,
-                "quantum_speedup": result.get("quantum_speedup", "Unknown"),
+                "quantum_speedup": result.get("quantum_speedup"),
                 "success_rate": result.get("success_probability", 0) * 100
             },
             "metadata": {
@@ -1047,30 +1080,16 @@ async def noisy_circuit_simulation(request: QuantumComputingRequest) -> BaseResp
         noise_strength = request.parameters.get("noise_strength", 0.01)
         shots = request.parameters.get("shots", 8192)
         
-        logger.info("🌀 Iniciando simulación con ruido - Tipo: %s, Modelo: %s, Fuerza: %.3f", 
-                   circuit_type, noise_model, noise_strength)
-        
-        # Validaciones
-        valid_circuits = ["bell", "grover", "random"]
-        if circuit_type not in valid_circuits:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Invalid circuit type. Choose from: {valid_circuits}"
-            )
-        
-        valid_noise_models = ["depolarizing", "amplitude_damping", "phase_damping"]
-        if noise_model not in valid_noise_models:
-            raise HTTPException(
-                status_code=400,
-                detail=f"Invalid noise model. Choose from: {valid_noise_models}"
-            )
-        
-        if not (0 <= noise_strength <= 1):
-            raise HTTPException(
-                status_code=400,
-                detail="Noise strength must be between 0.0 and 1.0"
-            )
-        
+        from ..quantum.finite_noise_model import validate_noise_parameters
+        try:
+            if not isinstance(circuit_type, str) or circuit_type not in {"bell", "grover", "random"}:
+                raise ValueError("Invalid circuit type")
+            if type(shots) is not int or not 1 <= shots <= 100000:
+                raise ValueError("Shots must be an integer between 1 and 100000")
+            validate_noise_parameters(3 if circuit_type == "random" else 2, noise_model, noise_strength)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
         # Ejecutar simulación con ruido
         result = await service.simulate_noisy_circuit(
             circuit_type=circuit_type,
@@ -1089,29 +1108,9 @@ async def noisy_circuit_simulation(request: QuantumComputingRequest) -> BaseResp
         response_data = {
             **result,
             "noise_modeling_info": {
-                "description": "Simulación realista de errores cuánticos",
-                "purpose": "Evaluar robustez de algoritmos cuánticos",
-                "applications": [
-                    "Diseño de códigos de corrección de errores",
-                    "Optimización de algoritmos NISQ",
-                    "Estimación de requisitos de hardware"
-                ]
-            },
-            "hardware_context": {
-                "typical_gate_fidelities": {
-                    "single_qubit": "99.9%",
-                    "two_qubit": "99.0%",
-                    "readout": "98.5%"
-                },
-                "decoherence_times": {
-                    "T1_relaxation": "50-100 μs",
-                    "T2_dephasing": "20-80 μs"
-                }
-            },
-            "performance": {
-                "execution_time_seconds": execution_time,
-                "fidelity_degradation": result.get("comparison_metrics", {}).get("noise_impact", "Unknown"),
-                "quantum_error_rate": noise_strength * 100
+                "description": "Post-circuit computational-basis population channel",
+                "scope": "classical populations; no gate-level noise or quantum-state fidelity",
+                "hardware_calibrated": False
             },
             "metadata": {
                 "timestamp": datetime.datetime.now().isoformat(),

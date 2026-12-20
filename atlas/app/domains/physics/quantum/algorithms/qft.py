@@ -8,6 +8,8 @@ a key component in many quantum algorithms (Shor's, Phase Estimation).
 
 Author: AXIOM Team (Refactored)
 """
+from __future__ import annotations
+
 
 from typing import Dict, Any, List
 import numpy as np

@@ -188,8 +188,16 @@ def _build_atlas_subprocess_env(*, ollama_api_key: str = "") -> dict[str, str]:
     extra = {
         "ENABLE_REDIS_CACHE": "false",
         "MPLBACKEND": "Agg",
+        "PYTHONDONTWRITEBYTECODE": "1",
         "OLLAMA_BASE_URL": "https://ollama.com",
     }
+    # Explicit operator-owned laboratory location; never accepted from tool input.
+    for key in ("AMY_ML_LAB_ROOT", "AMY_ML_DATA_ROOT", "AMY_ML_DEADLINE_UNIX", "AMY_ML_PROFILE_PATH",
+                "AMY_ML_TRAINING_SLOT_ROOT", "AMY_ML_TRAINING_SLOTS", "AMY_ML_CODE_PROTOCOL",
+                "AMY_ML_CODE_ARM", "AMY_ML_LITERATURE_RECEIPTS",
+                "ATLAS_RUNTIME_KEY_PATH"):
+        if os.getenv(key):
+            extra[key] = os.environ[key]
     # Ensure Lean 4 / Mathlib paths are populated for child processes
     try:
         try:
@@ -232,10 +240,12 @@ def assess_tool_output(output: object, tool_name: str | None = None, *,
     """
     from core.scientific_certificate_checks import check_scientific_certificate
     normalized_tool = (tool_name or "").strip().lower()
+    from core.tool_result_contracts import failure_markers
+    hard_rejections = failure_markers(output)
     audit = check_scientific_certificate(normalized_tool, output, expected_input=tool_input)
     if audit is not None:
-        valid = audit["valid"] is True
-        markers = [] if valid else ["scientific certificate validation failed"]
+        valid = audit["valid"] is True and not hard_rejections
+        markers = ([] if valid else ["scientific certificate validation failed"]) + hard_rejections
         if not valid and normalized_tool == "h2_rhf_certificate":
             unavailable = any(error.startswith(("ImportError:", "ModuleNotFoundError:")) for error in audit["errors"])
             markers.append("h2 verifier unavailable or failed" if unavailable else "h2 independent verification failed")
@@ -246,7 +256,7 @@ def assess_tool_output(output: object, tool_name: str | None = None, *,
             "markers": markers, "warnings": audit["errors"], "preview": str(output or "")[:500],
             "certificate_verified": valid, "input_bound": audit["input_bound"],
             "verification_scope": audit["scope"], "certificate_kind": audit["certificate_kind"],
-            "independent_verification": audit["verification"], "verified_summary": audit["summary"],
+            "independent_verification": audit["verification"], "verified_summary": audit["summary"] if valid else None,
             "scientific_truth_verified": False, "novelty_verified": False, "authenticated": False,
         }
     text = str(output or "")
@@ -280,6 +290,7 @@ def assess_tool_output(output: object, tool_name: str | None = None, *,
         markers.append("service reported success:false")
     if unsupported_dispatch:
         markers.append("unsupported tool operation")
+    markers = list(dict.fromkeys(markers + hard_rejections))
     warnings = []
     evidence_level = "operational_only"
 
@@ -308,7 +319,7 @@ def assess_tool_output(output: object, tool_name: str | None = None, *,
     if normalized_tool in WEAK_EVIDENCE_TOOLS:
         evidence_level = "weak"
         markers.append("known weak evidence tool")
-    if reported_failure or unsupported_dispatch:
+    if reported_failure or unsupported_dispatch or hard_rejections:
         evidence_level = "none"
     return {
         "usable": not markers and bool(text.strip()),
@@ -579,6 +590,7 @@ class AtlasTools:
             }
 
         # Primary path: fast concurrent open-source search (no Atlas venv needed).
+        primary_diagnostics = {}
         try:
             from core.literature_search import search_literature_async
 
@@ -587,6 +599,8 @@ class AtlasTools:
                 domain=domain,
                 max_results=max_results,
             )
+            primary_diagnostics = result
+            result["score_semantics"] = "Retrieval relevance heuristic; not evidence of hypothesis truth or novelty"
             # Only fall through to the legacy path if we got literally nothing
             # AND the Atlas worker is available to try.
             if result.get("papers") or not self.available:
@@ -594,6 +608,7 @@ class AtlasTools:
             log.info("atlas_tools.literature_fallback_to_atlas",
                      reason="no papers from open sources")
         except Exception as e:  # noqa: BLE001
+            primary_diagnostics = {"error": type(e).__name__, "source_errors": {"primary": str(e)[:200]}}
             log.warning("atlas_tools.literature_primary_failed", error=str(e)[:200])
             if not self.available:
                 return {"papers": [], "support_score": 0.0,
@@ -601,9 +616,11 @@ class AtlasTools:
 
         # Legacy fallback: Atlas LiteratureService via subprocess (slow).
         payload = {"query": query, "domain": domain, "max_results": max_results}
-        return await asyncio.get_event_loop().run_in_executor(
+        fallback = await asyncio.get_event_loop().run_in_executor(
             None, self._run_literature_search, payload
         )
+        return {**fallback, "primary_search_diagnostics": primary_diagnostics,
+                "score_semantics": "Retrieval heuristic, not scientific verification"}
 
     async def verify_hypothesis(self, hypothesis: str, domain: str = "medicine") -> dict:
         """Compare a hypothesis with literature and return a support score and sources."""
@@ -681,7 +698,7 @@ class AtlasTools:
                 "action": "run_tool",
                 "tool_name": tool_name,
                 "tool_input": tool_input,
-            })
+            }, timeout=300.0)
             if "error" in response and response["error"]:
                 return span.result(f"Error: {response['error']}")
             return span.result(response.get("result", ""))

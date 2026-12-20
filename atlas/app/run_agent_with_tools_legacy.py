@@ -675,7 +675,10 @@ class DynamicToolRegistry:
         self.register_tool(ToolDescriptor(
             name="z3_verify_theorem",
             domain="mathematics",
-            description="Verify mathematical theorems using Z3 SMT solver. Input: 'theorem:variables' like 'x+y=y+x:x,y' or 'x*x>=0:x'",
+            description=("Prove a polynomial/relational statement for ALL values with real Z3 (refutes not-P). "
+                         "Input: 'theorem:variables[:int|real]' like 'x+y=y+x:x,y' or 'x*x>=0:x' or 'x*x!=2:x:int'. "
+                         "Supports + - * / ^ (integer powers), abs/min/max, = != < <= > >=, and/or/not, 'A -> B'. "
+                         "Returns VALID, INVALID with a counterexample, UNKNOWN, or UNSUPPORTED (e.g. sin/exp)."),
             function=self._z3_verify_theorem,
             input_format="theorem_and_variables",
             output_format="verification_result"
@@ -685,7 +688,9 @@ class DynamicToolRegistry:
         self.register_tool(ToolDescriptor(
             name="z3_prover",
             domain="mathematics",
-            description="Formal verification using Z3 with lightweight variable inference. Input: 'verify:<formula>' or '<formula>'",
+            description=("Formal verification with real Z3; variables are inferred and universally quantified. "
+                         "Input: 'verify:<formula>', '<formula>', or 'int:<formula>' (default sort Real), e.g. "
+                         "'verify:x*x>=0', 'int:x>0 and y>0 -> x*y>0'. Returns VALID / INVALID + counterexample / UNKNOWN / UNSUPPORTED."),
             function=self._z3_prover,
             input_format="formula",
             output_format="verification_analysis"
@@ -730,9 +735,12 @@ class DynamicToolRegistry:
         self.register_tool(ToolDescriptor(
             name="automated_prover",
             domain="mathematics",
-            description="Automated theorem proving using multiple strategies. Input: 'method:statement' like 'induction:sum(1..n)=n*(n+1)/2' or 'contradiction:sqrt(2)_irrational'",
+            description=("Two computational checks only (no general theorem proving): "
+                         "'induction:sum_powers:p[:n_max]' verifies the closed form of sum_{k=1}^n k^p (e.g. 'induction:sum_powers:1' "
+                         "for n(n+1)/2), and 'contradiction:sqrt:n' decides whether sqrt(n) is irrational (e.g. 'contradiction:sqrt:2'). "
+                         "For general identities/inequalities use z3_prover."),
             function=self._automated_prover,
-            input_format="method_and_statement",
+            input_format="induction:sum_powers:p[:n_max] | contradiction:sqrt:n",
             output_format="proof_result"
         ))
         
@@ -790,7 +798,7 @@ class DynamicToolRegistry:
         self.register_tool(ToolDescriptor(
             name="graph_theory",
             domain="mathematics",
-            description="Graph theory computations. Input: 'operation:graph_spec' like 'chromatic:petersen' or 'shortest_path:adjacency_matrix' or 'eulerian:6,[[0,1],[1,2],[2,0]]'",
+            description="Graph theory on explicit or named graphs (networkx, exact where feasible). Ops: chromatic, shortest_path, eulerian, hamiltonian, connectivity, bipartite, clique, independence, planarity, mst, girth, properties. Input: 'op:n,[[u,v],...]' (optional [u,v,w] weights; shortest_path takes trailing ',s,t'), 'op:[[adjacency matrix]]', JSON {\"op\":\"chromatic\",\"n\":5,\"edges\":[[0,1]],\"source\":0,\"target\":4}, or named 'chromatic:petersen' / 'complete:5' / 'cycle:7' / 'bipartite:3,3' / 'grid:3,4'. Example: 'eulerian:6,[[0,1],[1,2],[2,0]]'",
             function=self._graph_theory,
             input_format="operation_and_graph",
             output_format="graph_result"
@@ -1298,7 +1306,19 @@ class DynamicToolRegistry:
             parts = query.split(":")
             theorem = parts[0].strip()
             variables = parts[1].strip().split(",") if len(parts) > 1 else ["x"]
-            
+
+            # Real Z3 through A.M.Y's main venv (Atlas' venv has no z3).
+            # Input: 'theorem:vars[:int|real]'; variables not listed are inferred.
+            try:
+                from app.math_solver_tools import z3_prove_formula, format_z3_result
+                sort = parts[2].strip() if len(parts) > 2 and parts[2].strip() else "Real"
+                listed = [v.strip() for v in variables if v.strip()] if len(parts) > 1 else []
+                res = z3_prove_formula(theorem, listed, sort)
+                if res.get("status") != "UNKNOWN" or "could not start" not in str(res.get("reason", "")):
+                    return format_z3_result(res)
+            except ImportError:
+                pass
+
             # Try to use actual Z3 service
             try:
                 from app.services.theorem_proving.z3_smt_service import Z3SMTService, Z3_AVAILABLE
@@ -1335,8 +1355,8 @@ Variables: {', '.join(v.strip() for v in variables)}
 LHS simplified: {sympy.simplify(lhs_expr)}
 RHS simplified: {sympy.simplify(rhs_expr)}
 Difference: {diff}
-Status: {'VALID (algebraically proven)' if is_valid else 'NOT AUTOMATICALLY PROVABLE'}
-Method: Symbolic simplification
+Status: {'IDENTITY (symbolic difference simplifies to 0; Z3 unavailable)' if is_valid else 'NOT AUTOMATICALLY PROVABLE'}
+Method: Symbolic simplification (fallback, not an SMT proof)
 """
             
             return f"Theorem '{theorem}' requires advanced proving techniques. Use automated_prover for complex proofs."
@@ -2081,28 +2101,21 @@ a₀ coefficient: {a0}
             return f"Symbolic Calculus Error: {str(e)}"
     
     def _graph_theory(self, query: str) -> str:
-        """Real graph theory computations on user-specified graphs.
+        """Real graph theory computations (networkx; exact where feasible).
 
-        Replaces the 4-graph hardcoded lookup. Now computes χ and Eulerian
-        status from the actual graph. Specs:
-          complete:n, cycle:n, path:n, bipartite:m,n, petersen, cube,
-          edges:1-2,2-3,...
+        Delegates to core.atlas_real_tools.graph_theory_query, which accepts
+        'op:n,[[u,v],...]', weighted [u,v,w] edges, adjacency matrices,
+        JSON {"op","n","edges"|"adjacency","directed","source","target"} and
+        named graphs (petersen, cube, complete:n, cycle:n, path:n,
+        bipartite:m,n, wheel:n, grid:a,b, hypercube:d, edges:1-2,2-3, ...).
+        Ops: chromatic, shortest_path, eulerian, hamiltonian, connectivity,
+        bipartite, clique, independence, planarity, mst, girth, properties.
         """
         try:
-            parts = query.split(":", 1)
-            operation = parts[0].strip().lower()
-            graph_spec = parts[1].strip() if len(parts) > 1 else "petersen"
-
             if not _REAL_TOOLS_AVAILABLE:
                 return ("Error: graph_theory now requires core.atlas_real_tools "
-                        "(deterministic χ + Eulerian, no hardcoded answers).")
-
-            if operation == "chromatic":
-                return _real.graph_chromatic_number(graph_spec)
-            if operation == "eulerian":
-                return _real.graph_eulerian(graph_spec)
-            return (f"Unknown operation: {operation}. "
-                    f"Available: chromatic, eulerian")
+                        "(deterministic graph algorithms, no hardcoded answers).")
+            return _real.graph_theory_query(query)
         except Exception as e:
             return f"Graph Theory Error: {str(e)}"
     
@@ -4167,8 +4180,17 @@ a₀ coefficient: {a0}
         """Run Julia code for high-performance math."""
         try:
             if 'JuliaService' not in globals(): return "JuliaService not loaded."
-            # Format: library:code or just code
-            code = query.split(":", 1)[1] if ":" in query else query
+            # Format: optional "julia:" / "jl:" / "code:" prefix, then code.
+            # Never split on an arbitrary ':' -- Julia ranges (1:10), symbols
+            # (:a) and ternaries use it, and splitting turned
+            # "println(sum(1:10))" into "10))" (ParseError).
+            import re as _re
+            code = _re.sub(r"^\s*(?:julia|jl|code)\s*:(?!:)\s*", "", query or "", count=1, flags=_re.IGNORECASE)
+            # Strip optional markdown fences an LLM may add.
+            code = _re.sub(r"^\s*```(?:julia|jl)?\s*\n?", "", code)
+            code = _re.sub(r"\n?```\s*$", "", code).strip()
+            if not code:
+                return "Julia Error: empty code"
             
             svc = JuliaService()
             if not svc.julia_available: return "Julia not available (not installed or in path)."
@@ -4181,6 +4203,24 @@ a₀ coefficient: {a0}
 
     async def _z3_prover(self, query: str) -> str:
         """Formal verification using Z3."""
+        # Real Z3 via A.M.Y's main venv. Input: 'verify:<formula>', '<formula>',
+        # or 'int:<formula>' / 'real:<formula>' (default Real); 'A -> B' for implications.
+        try:
+            from app.math_solver_tools import z3_prove_formula, format_z3_result
+            raw = (query or "").strip()
+            sort = "Real"
+            stmt = raw
+            if ":" in raw:
+                head, rest = raw.split(":", 1)
+                h = head.strip().lower()
+                if h in {"int", "integer", "verify_int", "prove_int"}:
+                    sort = "Int"
+                stmt = rest.strip()
+            res = await asyncio.to_thread(z3_prove_formula, stmt, None, sort)
+            if res.get("status") != "UNKNOWN" or "could not start" not in str(res.get("reason", "")):
+                return format_z3_result(res, title="Z3 Verification Analysis")
+        except ImportError:
+            pass
         try:
             if 'Z3SMTService' not in globals(): return "Z3SMTService not loaded."
             # variable inference

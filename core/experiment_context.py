@@ -22,12 +22,15 @@ def compact_receipt(result: dict) -> dict:
     """Index an actual execution, attaching only request-bound checked summaries."""
     raw = str(result.get("result", ""))
     assessment = result.get("assessment") or {}
-    verified = (result.get("success") is not False
+    from core.tool_result_contracts import failure_markers
+    verified = (result.get("success") is True
+                and not failure_markers(result.get("result"))
                 and isinstance(assessment, dict)
-                and assessment.get("usable") is not False
+                and assessment.get("usable") is True
                 and assessment.get("certificate_verified") is True
                 and assessment.get("input_bound") is True
-                and isinstance(assessment.get("verified_summary"), dict))
+                and isinstance(assessment.get("verified_summary"), dict)
+                and assessment["verified_summary"].get("raw_output_sha256") == hashlib.sha256(raw.encode()).hexdigest())
     receipt = {
         "experiment_id": result["experiment_id"], "tool_name": result["tool_name"],
         "raw_output_sha256": hashlib.sha256(raw.encode()).hexdigest(),

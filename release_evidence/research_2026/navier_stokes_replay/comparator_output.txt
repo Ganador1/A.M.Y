@@ -1,0 +1,5 @@
+Reading retained exports
+Comparator: target statements and referenced definitions match
+Comparator: theorem axiom dependencies permitted
+Lean kernel: exported declarations replayed; quotient post-check passed
+["verified",[["NavierStokes.Comparator.navier_stokes_breakdown_R3","NavierStokes.Comparator.navier_stokes_breakdown_periodic"],["propext","Quot.sound","Classical.choice"]]]

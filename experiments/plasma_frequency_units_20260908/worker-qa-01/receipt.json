@@ -1,0 +1,170 @@
+{
+  "passed": true,
+  "rows": [
+    {
+      "request": {
+        "operation": "calculate_parameters",
+        "temperature": 1000000.0,
+        "density": 1000000000000000000,
+        "magnetic_field": 1
+      },
+      "output": {
+        "debye_length": 6.902462984733663e-05,
+        "larmor_radius": 2.2139595332371585e-05,
+        "plasma_frequency": 56410169136.78705,
+        "cyclotron_frequency": 175870018662.86093,
+        "plasma_frequency_hz": 8977957258.769533,
+        "cyclotron_frequency_hz": 27990582811.858204,
+        "units": {
+          "debye_length": "m",
+          "larmor_radius": "m",
+          "plasma_frequency": "rad/s",
+          "cyclotron_frequency": "rad/s",
+          "plasma_frequency_hz": "Hz",
+          "cyclotron_frequency_hz": "Hz"
+        },
+        "cyclotron_frequency_convention": "positive_e_times_signed_B_over_m_e"
+      },
+      "audit": {
+        "passed": true,
+        "scope": "Floating arithmetic and declared units using retained rounded constants; not experimental plasma data or a PDE proof."
+      }
+    },
+    {
+      "request": {
+        "operation": "calculate_parameters",
+        "temperature": 1000000.0,
+        "density": 1e+18,
+        "magnetic_field": 1
+      },
+      "output": {
+        "debye_length": 6.902462984733663e-05,
+        "larmor_radius": 2.2139595332371585e-05,
+        "plasma_frequency": 56410169136.78705,
+        "cyclotron_frequency": 175870018662.86093,
+        "plasma_frequency_hz": 8977957258.769533,
+        "cyclotron_frequency_hz": 27990582811.858204,
+        "units": {
+          "debye_length": "m",
+          "larmor_radius": "m",
+          "plasma_frequency": "rad/s",
+          "cyclotron_frequency": "rad/s",
+          "plasma_frequency_hz": "Hz",
+          "cyclotron_frequency_hz": "Hz"
+        },
+        "cyclotron_frequency_convention": "positive_e_times_signed_B_over_m_e"
+      },
+      "audit": {
+        "passed": true,
+        "scope": "Floating arithmetic and declared units using retained rounded constants; not experimental plasma data or a PDE proof."
+      }
+    },
+    {
+      "request": {
+        "operation": "calculate_parameters",
+        "temperature": 1000000.0,
+        "density": 1e+18,
+        "magnetic_field": -1
+      },
+      "output": {
+        "debye_length": 6.902462984733663e-05,
+        "larmor_radius": 2.2139595332371585e-05,
+        "plasma_frequency": 56410169136.78705,
+        "cyclotron_frequency": -175870018662.86093,
+        "plasma_frequency_hz": 8977957258.769533,
+        "cyclotron_frequency_hz": -27990582811.858204,
+        "units": {
+          "debye_length": "m",
+          "larmor_radius": "m",
+          "plasma_frequency": "rad/s",
+          "cyclotron_frequency": "rad/s",
+          "plasma_frequency_hz": "Hz",
+          "cyclotron_frequency_hz": "Hz"
+        },
+        "cyclotron_frequency_convention": "positive_e_times_signed_B_over_m_e"
+      },
+      "audit": {
+        "passed": true,
+        "scope": "Floating arithmetic and declared units using retained rounded constants; not experimental plasma data or a PDE proof."
+      }
+    },
+    {
+      "request": {
+        "operation": "calculate_parameters",
+        "temperature": 4000000.0,
+        "density": 4e+18,
+        "magnetic_field": -2
+      },
+      "output": {
+        "debye_length": 6.902462984733663e-05,
+        "larmor_radius": 2.2139595332371585e-05,
+        "plasma_frequency": 112820338273.5741,
+        "cyclotron_frequency": -351740037325.72186,
+        "plasma_frequency_hz": 17955914517.539066,
+        "cyclotron_frequency_hz": -55981165623.71641,
+        "units": {
+          "debye_length": "m",
+          "larmor_radius": "m",
+          "plasma_frequency": "rad/s",
+          "cyclotron_frequency": "rad/s",
+          "plasma_frequency_hz": "Hz",
+          "cyclotron_frequency_hz": "Hz"
+        },
+        "cyclotron_frequency_convention": "positive_e_times_signed_B_over_m_e"
+      },
+      "audit": {
+        "passed": true,
+        "scope": "Floating arithmetic and declared units using retained rounded constants; not experimental plasma data or a PDE proof."
+      }
+    },
+    {
+      "request": {
+        "operation": "calculate_parameters",
+        "temperature": 1000000.0,
+        "density": true,
+        "magnetic_field": 1
+      },
+      "output": {
+        "success": false,
+        "error": "density must be a finite real number",
+        "service": "PlasmaPhysicsService"
+      }
+    },
+    {
+      "request": {
+        "operation": "calculate_parameters",
+        "temperature": 1000000.0,
+        "density": 1e+18,
+        "magnetic_field": 0
+      },
+      "output": {
+        "success": false,
+        "error": "nonzero magnetic field required for a finite Larmor radius",
+        "service": "PlasmaPhysicsService"
+      }
+    }
+  ],
+  "root": "7d9c467ca52442d1e7ecb0f023b2a6e29943591b8dbf00f3dc4a10dc74803b10",
+  "integrity": {
+    "integrity_verified": true,
+    "errors": [],
+    "event_count": 26,
+    "root_sha256": "7d9c467ca52442d1e7ecb0f023b2a6e29943591b8dbf00f3dc4a10dc74803b10",
+    "compared_with_external_root": true,
+    "provider_authenticated": false,
+    "scientific_truth_verified": false,
+    "scope": "Recorded boundaries and retained bytes; no guarantee about uninstrumented code or physical truth"
+  },
+  "elapsed_seconds": 10.710278541999287,
+  "real_worker_calls": 6,
+  "new_model_calls": 0,
+  "source_hashes": {
+    "experiments/plasma_frequency_units_20260908/qa_worker.py": "de060b144f66972bbb5425b85e5407ff915bff39df2657ccfbe827b3adb7d6f0",
+    "core/atlas_tools.py": "54521edef4d107446269ab61f8689cae70c9b957854d97470bd361016c28d068",
+    "core/atlas_worker.py": "fc996d4aa414e7b0d7242ace09ac62a25d4e78312594cd27a8bafefa0bd36d5e",
+    "atlas/app/domains/service_locator.py": "a7cec35dac6f7ebd248a6cd9a9a574ce94018970d8bfc104e05ab1a2113f6b38",
+    "atlas/app/run_agent_with_tools_legacy.py": "3c3318249b581f80bbed4c34e2d7c77b8f7166b1d0b3b7fd0160b562538df747",
+    "atlas/app/domains/physics/plasma/plasma_physics_service.py": "19b0bd3872b81549f9ab29bc4251e181b39c89a99c9a72dbb4ed4cd53fef8aaa",
+    "atlas/app/services/orchestration/tool_evidence_orchestrator.py": "e0699173240c4c4e7e202569c1caa7cdd6a970f5361e771c92f9bf7af4233f05"
+  }
+}

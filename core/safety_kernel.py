@@ -13,6 +13,7 @@ from pathlib import Path
 import hashlib
 import json
 import logging
+import os
 import re
 import threading
 import uuid
@@ -217,7 +218,22 @@ def record_safety_event(
 ) -> None:
     """Append a hash-chained safety event without storing full dangerous prompts."""
     try:
-        log_path = Path(__file__).resolve().parent.parent / "logs" / "safety_events.jsonl"
+        configured_path = os.environ.get("AMY_SAFETY_EVENT_LOG_PATH")
+        if configured_path:
+            raw_path = Path(configured_path)
+            if not raw_path.is_absolute():
+                raise ValueError("AMY_SAFETY_EVENT_LOG_PATH must be absolute")
+            if any(p == ".." for p in raw_path.parts):
+                raise ValueError("AMY_SAFETY_EVENT_LOG_PATH must not contain '..' traversal")
+            if str(raw_path) in (os.devnull, "/dev/null", "NUL", "/dev/zero"):
+                raise ValueError("AMY_SAFETY_EVENT_LOG_PATH cannot point to null or special device")
+            if raw_path.is_symlink():
+                raise ValueError("AMY_SAFETY_EVENT_LOG_PATH must not be a symlink")
+            if raw_path.exists() and not raw_path.is_file():
+                raise ValueError("AMY_SAFETY_EVENT_LOG_PATH must be a regular file")
+            log_path = raw_path
+        else:
+            log_path = Path(__file__).resolve().parent.parent / "logs" / "safety_events.jsonl"
         log_path.parent.mkdir(parents=True, exist_ok=True)
         with _EVENT_LOG_LOCK, log_path.open("a+b") as fh:
             if fcntl is not None:

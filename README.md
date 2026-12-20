@@ -4,9 +4,42 @@ A.M.Y is an experimental, open-source research agent that turns a research quest
 
 The project combines **AMY**, the cognitive runtime, with **Atlas**, its scientific laboratory. Its purpose is to make computational research easier to inspect and reproduce: a proposed explanation, a successful tool call and a verified result remain distinct throughout the workflow.
 
-**Version 1.1.0rc1 (release candidate) · Python 3.13+ · Apache-2.0 · Maintainer: Ganador1**
+**Version 1.3.0 · Python 3.13+ · Apache-2.0 · Maintainer: Ganador1**
 
-[Quick start](README_PUBLIC.md) · [Tool guide](ATLAS_TOOL_GUIDE.md) · [Reproducibility](docs/REPRODUCIBILITY.md) · [Research results](docs/RESULTS.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
+[Quick start](README_PUBLIC.md) · [Documentation](docs/README.md) · [Inside a run](docs/INSIDE_A_RUN.md) · [Results](docs/RESULTS.md) · [All experiments](docs/experiments/CATALOG.md) · [Glossary](docs/GLOSSARY.md) · [Tests](docs/TESTING.md) · [Changelog](CHANGELOG.md)
+
+## See it work, without trusting us
+
+Language-model agents are usually shown by their results. This repository also publishes what happened underneath: nine complete sessions with every prompt focus, answer, program, output and verdict, sealed in a hash chain that you can recompute.
+
+```bash
+git clone https://github.com/Ganador1/A.M.Y.git && cd A.M.Y
+
+# Follow a session in which the agent finds a new construction after 40 cycles without success
+python3 scripts/verify/public_trace.py show release_evidence/traces/covering_array_120_found
+
+# Read the cycle where the idea appears, with its code and output
+python3 scripts/verify/public_trace.py show release_evidence/traces/covering_array_120_found --cycle 41 --full
+
+# Check that the session was not altered, then check the mathematics independently
+python3 scripts/verify/public_trace.py verify release_evidence/traces/covering_array_120_found
+python3 release_evidence/research_2026/verify.py
+```
+
+These commands need only Python: no API key, packages or network. [Inside a run](docs/INSIDE_A_RUN.md) explains what you are looking at and what it cannot prove.
+
+## Results at a glance
+
+| Outcome | Status |
+|---|---|
+| 14 covering arrays below the sizes in the public table when submitted; all merged there on 2026-12-19 | Checked exhaustively; not claimed optimal, and one has since been improved by others |
+| Exact lower bound 0.40863826 for the minimum-autocorrelation problem | Exact certificate; worldwide priority not established |
+| Ramsey, van der Waerden, sequence and quantum-code witnesses | Equal to known bounds, never better |
+| Complete searches that found nothing better | Published as negative results |
+| Three exact repeats of the covering-array task | None found the key idea again |
+| Earlier tools that gave wrong or invented output | Corrected or withdrawn; [see the list](docs/RESULTS.md#corrections-to-earlier-versions) |
+
+The [catalogue](docs/experiments/CATALOG.md) describes 71 groups of experiments, most of which did not produce a new result.
 
 ## What you can do with AMY
 
@@ -15,7 +48,7 @@ The project combines **AMY**, the cognitive runtime, with **Atlas**, its scienti
 - Retain successful and failed experiments, retrieve earlier measurements and continue a mission with persistent memory.
 - Compare hypotheses, reflect on recurring mistakes and generate reports or manuscript drafts linked to computational evidence.
 - Run independent workers across models or tasks, with explicit budgets and separate outputs.
-- Recheck the supplied exact mathematical witness and recorded numerical calculations without a cloud model.
+- Recheck the supplied mathematical witnesses, covering arrays and recorded calculations without a cloud model.
 
 These capabilities support research and evaluation. They do not make a model's interpretation correct, establish novelty or replace independent scientific review.
 
@@ -129,7 +162,7 @@ python -m pip install -r release_evidence/runtime/requirements.txt
 python release_evidence/runtime/verify.py
 ```
 
-Neither command calls a cloud model. These packages contain selected public inputs, results and verifiers, with explicit limits on what they reproduce. They do not include private model conversations or the complete historical search. For a fresh native model run and the full instructions, see [reproducibility](docs/REPRODUCIBILITY.md).
+Neither command calls a cloud model. These packages contain selected public inputs, results and verifiers, with explicit limits on what they reproduce. They do not include the complete historical search; nine whole sessions are published separately as [traces](release_evidence/traces/README.md). For a fresh native model run and the full instructions, see [reproducibility](docs/REPRODUCIBILITY.md).
 
 To run the public regression suite, install its optional validation dependencies first:
 
@@ -140,15 +173,15 @@ python -m pytest tests -m "not network" -q
 
 ## Research status
 
-The included autocorrelation witness certifies **C ≥ 0.40863826** for the stated minimum-autocorrelation functional. It is a mathematical publication candidate with an exact finite verifier. Worldwide priority, global optimality and wholly autonomous invention are not established by this package; algorithm contributions and agent choices have separate attribution.
+A.M.Y can find useful mathematical objects when a problem has a fast, exact checker. It does so irregularly: one covering-array session found a construction that three repeats with the same task did not. It has not solved a famous open problem, and it has not been shown to outperform a person with the same solvers and time.
 
-Other retained work includes numerical reproductions, local negative results, solver diagnostics and engineering improvements. Their status is recorded in the [results catalog](docs/RESULTS.md). AMY does not claim to have solved a Millennium Prize Problem. Generated manuscripts and internal scores are research artifacts awaiting appropriate review.
+People and other assistants also contributed. The operator chose the problems, models and limits. Codex and Claude helped with code, verification and, for several arrays, with the mathematics. Each result says who did what. Generated manuscripts and internal scores are working material, not publications.
 
-Version 1.1.0rc1 strengthens decision parsing, persistent receipts, bounded recovery, source tracking and quantitative session checks. See the [changelog](CHANGELOG.md) for software changes, rather than interpreting every runtime improvement as a scientific discovery.
+See [Results](docs/RESULTS.md) for the claims, [Lessons](docs/experiments/LESSONS.md) for what the failures taught us, and the [changelog](CHANGELOG.md) for software changes.
 
 ## Documentation, contribution and credits
 
-- [Repository map](docs/PROJECT_MAP.md) and [English technical manuals](docs/ENGLISH_MANUALS.md)
+- [Documentation index](docs/README.md), [repository map](docs/PROJECT_MAP.md) and [technical manuals](docs/ENGLISH_MANUALS.md)
 - [Scientific principles](SCIENCE_MANIFESTO.md) and [research foundations](RESEARCH.md)
 - [Contributing](CONTRIBUTING.md), [security reporting](SECURITY.md) and [use policy](USE_POLICY.md)
 - [Citation metadata](CITATION.cff)

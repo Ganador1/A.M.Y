@@ -2,6 +2,44 @@
 
 All notable changes to A.M.Y are documented in this file. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] — 2026-12-19
+
+Work from October to December 2026, with evidence from August onward.
+
+### Fixed — please recompute results that used these
+- Withdrew `yang_mills_lattice_certificate`: it did not sample the Wilson action and reported a positive mass gap by construction. It now always fails and is no longer registered.
+- `p_vs_np_complexity_certificate` no longer ignores variables above the declared count, which had turned unsatisfiable formulas into satisfiable ones.
+- Grover and the other small quantum services: corrected diffusion step and bit order, explicit input and noise contracts, and the success figure is the target's probability.
+- Quantum services without Qiskit now load on Python 3.13; a type annotation had made the import fail.
+- Literature receipt identifiers reach the next prompt; losing them had blocked two campaigns.
+- Removed invented output: random scores in the neural hyperparameter search and a placeholder p-value of 0.05 in astronomy statistics.
+- Descriptions of the Millennium-related tools no longer call finite probes certified.
+- Semantic memory: failed or concurrent saves no longer lose data.
+
+### Added
+- Exact solver tools for SAT, CP-SAT, MILP, SMT and graphs, with background jobs. Each solution is checked again before it is reported, and time limits are enforced by ending the child process.
+- Shared frontier board: a host verifier checks every witness before it is recorded (`core/frontier_board.py`, `core/sota_seeds/`).
+- Discovery of Lean packages and lemmas with licence checks; `lean4_prove_certificate` rejects custom axioms, tautological premises and missing declarations. Matching is by declaration name, so a reader must still compare the statement.
+- [Research evidence package](release_evidence/research_2026/README.md) with one offline verifier, and a small [Lean workspace](formal/lean/README.md).
+- Launchers for the December campaigns (including earlier portfolio, Shannon and near-record passes plus the portfolio auditor), with frozen source hashes and external seals.
+- Readable public traces: `scripts/verify/public_trace.py` exports, verifies and shows a sealed run. Nine complete sessions are in [`release_evidence/traces`](release_evidence/traces/README.md), and [Inside a run](docs/INSIDE_A_RUN.md) explains them.
+- [Catalogue](docs/experiments/CATALOG.md) of 71 groups of experiments with failures and rechecks, [lessons](docs/experiments/LESSONS.md), [glossary](docs/GLOSSARY.md), [testing guide](docs/TESTING.md) and a [documentation index](docs/README.md).
+- Architecture-search laboratory for small image models, with fixed random controls, literature receipts that reach the next prompt, an enforced search limit and offline verifiers.
+- About a thousand regression tests from earlier campaigns, with the laboratories they need.
+- `ATLAS_RUNTIME_KEY_PATH` keeps the generated Atlas key file outside the source tree.
+- OpenSSF Scorecard workflow (`.github/workflows/scorecard.yml`) and additional English translations of non-archived Atlas documentation under `docs/en/atlas/` (with machine-specific and archived files excluded).
+
+### Changed
+- Heartbeat: live tool schemas in the prompt (opt-in), context restored after a restart, a warning after three tool failures or several cycles without verified progress, and no new work after a stop signal.
+- A subgoal that asks for a certificate closes only with a verified one, and subgoals are saved to disk.
+- Ollama client: optional streaming with stall detection (header timeout message now reports the effective bounded wait), retries with backoff, no retry of malformed requests.
+- Atlas tool registration: optional ML architecture laboratories load inside a `try/except` guard so environments without NumPy or POSIX `fcntl` degrade gracefully like `MATH_SOLVER_TOOLS`.
+- Sandbox: whole process group ended on timeout or cancellation, partial output kept, memory watchdog on macOS. The static filter is now line-based for environment access and also blocks access through `builtins`. It is a guard, not a security boundary: use Docker for untrusted code.
+
+### Known limits
+- The changes above have no controlled before-and-after measurement.
+- Streaming, workspace harvesting and the solver tools were exercised in the campaigns but have few dedicated tests.
+
 ## [1.1.0rc1] — 2026-09-20 — Release candidate
 
 ### Added

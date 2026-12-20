@@ -18,7 +18,10 @@ from cognition.math_discovery.tools.recording import ToolRecorder
 
 
 _FORBIDDEN_COMMANDS = re.compile(
-    r"\((check-sat|get-model|get-proof|exit|reset|push|pop|set-option|include)\b",
+    r"\(\s*(check-sat|check-sat-assuming|get-model|get-proof|get-unsat-core|"
+    r"get-assertions|get-assignment|get-info|get-option|get-value|"
+    r"exit|reset|reset-assertions|push|pop|set-option|set-info|set-logic|"
+    r"include|echo)\b",
     flags=re.IGNORECASE,
 )
 _RESULT_TOKENS = {"sat", "unsat", "unknown"}
@@ -165,7 +168,8 @@ class Z3Runner:
     def _validate(source: str) -> str | None:
         if not source.strip() or len(source.encode()) > 1_000_000:
             return "SMT-LIB assertions must contain 1-1,000,000 bytes"
-        match = _FORBIDDEN_COMMANDS.search(source)
+        cleaned = re.sub(r";[^\r\n]*", " ", source)
+        match = _FORBIDDEN_COMMANDS.search(cleaned)
         if match:
             return f"caller-supplied command is forbidden: {match.group(1).lower()}"
         return None

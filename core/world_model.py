@@ -61,6 +61,61 @@ class WorldModel:
         self.predictions: list[dict] = []
         self._total_surprise: float = 0.0
         self._observation_count: int = 0
+        self._hydrate_from_semantic_memory()
+
+    def _hydrate_from_semantic_memory(self) -> None:
+        """Populate initial beliefs from persisted SemanticMemory facts and claims."""
+        facts = getattr(self.semantic_memory, "facts", None)
+        if isinstance(facts, dict):
+            for fact in facts.values():
+                if not isinstance(fact, dict):
+                    continue
+                subj = str(fact.get("subject", "")).strip()
+                pred = str(fact.get("predicate", "")).strip()
+                obj = str(fact.get("object", "")).strip()
+                if not (subj or pred or obj):
+                    continue
+                key = f"{subj}:{pred}:{obj}"
+                try:
+                    conf = float(fact.get("confidence", 0.5))
+                except (TypeError, ValueError):
+                    conf = 0.5
+                conf = max(0.0, min(1.0, conf))
+                self.beliefs[key] = Belief(
+                    content=key,
+                    confidence=conf,
+                    source=str(fact.get("source") or "persisted_semantic_memory"),
+                    timestamp=float(fact.get("last_updated") or time.time()),
+                    times_confirmed=int(fact.get("times_seen", 1) or 1),
+                )
+
+        claims = getattr(self.semantic_memory, "claims", None)
+        if isinstance(claims, dict):
+            for claim in claims.values():
+                if not isinstance(claim, dict):
+                    continue
+                subj = str(claim.get("subject", "")).strip()
+                pred = str(claim.get("predicate", "")).strip()
+                obj = str(claim.get("object", "")).strip()
+                if not (subj or pred or obj):
+                    continue
+                key = f"{subj}:{pred}:{obj}"
+                if key in self.beliefs:
+                    continue
+                obs = claim.get("observations") or []
+                last_obs = obs[-1] if isinstance(obs, list) and obs and isinstance(obs[-1], dict) else {}
+                try:
+                    raw_conf = last_obs.get("model_confidence")
+                    conf = 0.5 if raw_conf is None else float(raw_conf)
+                except (TypeError, ValueError):
+                    conf = 0.5
+                conf = max(0.0, min(0.65, conf))
+                self.beliefs[key] = Belief(
+                    content=key,
+                    confidence=conf,
+                    source="persisted_unverified_claim",
+                    timestamp=float(last_obs.get("timestamp") or time.time()),
+                )
 
     async def compute_surprise(self, perceptions: list[dict]) -> float:
         """

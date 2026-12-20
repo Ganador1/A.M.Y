@@ -1,0 +1,114 @@
+{
+  "task": "Predict final p_A relative to each own initial p0 after the declared generations. Return increase, decrease, or equal for every case ID. Values are exact rational strings, not rounded measurements.",
+  "model": {
+    "name": "single_locus_diploid_viability_selection",
+    "alleles": [
+      "A",
+      "a"
+    ],
+    "genotypes": [
+      "AA",
+      "Aa",
+      "aa"
+    ],
+    "frequency_unit": "dimensionless",
+    "fitness_unit": "dimensionless_relative_viability_weight",
+    "time_unit": "discrete_generation",
+    "state_stage": "zygotes_before_viability_selection",
+    "transition_stages": [
+      "viability_selection",
+      "Mendelian_gametes",
+      "random_mating"
+    ],
+    "assumptions": [
+      "Infinite deterministic population; no genetic drift",
+      "One autosomal locus with two alleles; no mutation or migration",
+      "Random mating restores Hardy-Weinberg proportions among zygotes",
+      "Mendelian segregation; equal fertility of surviving genotypes",
+      "Identical genotype viabilities in both sexes, constant across generations",
+      "Nonnegative relative viability weights; positive mean for every executed transition"
+    ]
+  },
+  "cases": [
+    {
+      "id": "case-01",
+      "parameters": {
+        "wAA": "1",
+        "wAa": "3/2",
+        "waa": "1/2",
+        "p0": "2000000000000000003/3000000000000000000",
+        "generations": 2
+      }
+    },
+    {
+      "id": "case-02",
+      "parameters": {
+        "wAA": "3/2",
+        "wAa": "2",
+        "waa": "1",
+        "p0": "1/2",
+        "generations": 2
+      }
+    },
+    {
+      "id": "case-03",
+      "parameters": {
+        "wAA": "3/2",
+        "wAa": "1",
+        "waa": "2",
+        "p0": "1999999999999999997/3000000000000000000",
+        "generations": 2
+      }
+    },
+    {
+      "id": "case-04",
+      "parameters": {
+        "wAA": "1",
+        "wAa": "3/2",
+        "waa": "1/2",
+        "p0": "2/3",
+        "generations": 2
+      }
+    },
+    {
+      "id": "case-05",
+      "parameters": {
+        "wAA": "3",
+        "wAa": "3",
+        "waa": "3",
+        "p0": "1/3",
+        "generations": 2
+      }
+    },
+    {
+      "id": "case-06",
+      "parameters": {
+        "wAA": "1",
+        "wAa": "3/2",
+        "waa": "1/2",
+        "p0": "1999999999999999997/3000000000000000000",
+        "generations": 2
+      }
+    },
+    {
+      "id": "case-07",
+      "parameters": {
+        "wAA": "1",
+        "wAa": "2",
+        "waa": "3/2",
+        "p0": "1/2",
+        "generations": 2
+      }
+    },
+    {
+      "id": "case-08",
+      "parameters": {
+        "wAA": "3/2",
+        "wAa": "1",
+        "waa": "2",
+        "p0": "2000000000000000003/3000000000000000000",
+        "generations": 2
+      }
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "valid_certificates": 12,
+  "tampered_or_invalid_certificates_rejected": 24,
+  "method": "explicit_dense_inverse_entries_exact_Fraction; no AMY spectral imports",
+  "scope": "conditional on classical Collatz-Wielandt theorem; not machine-formalized proof"
+}

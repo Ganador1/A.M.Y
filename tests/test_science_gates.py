@@ -237,6 +237,7 @@ async def test_heartbeat_rejects_unusable_atlas_tool_output():
     heartbeat._experiment_receipts = heartbeat._receipt_store.index
     heartbeat._atlas_tools = None
     heartbeat._tool_results_history = []
+    heartbeat._consecutive_tool_failures = {}
 
     class FakeAtlasTools:
         async def run_scientific_tool(self, tool_name, tool_input, domain):

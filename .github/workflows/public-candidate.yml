@@ -33,8 +33,9 @@ jobs:
         run: |
           python release_evidence/autocorrelation/verify.py
           python release_evidence/runtime/verify.py
+          python release_evidence/research_2026/verify.py --quantum
       - name: Build runtime packages
         run: |
           python -m build
-          python scripts/release/normalize_archive_metadata.py dist/amy-1.1.0rc1.tar.gz
+          python scripts/release/normalize_archive_metadata.py dist/amy-1.3.0.tar.gz
           python scripts/release/check_release.py --dist dist/
